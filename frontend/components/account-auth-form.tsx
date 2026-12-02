@@ -90,6 +90,7 @@ export function AccountAuthForm({
             />
           </label>
         )}
+        {mode === "password" && reset && <input type="hidden" name="reset" value="1" />}
         {mode === "password" && !reset && (
           <div className="full">
             <label htmlFor="currentPassword">Current password</label>

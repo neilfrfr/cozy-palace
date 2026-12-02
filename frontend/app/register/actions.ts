@@ -9,7 +9,7 @@ import {
   passwordSchema,
 } from "@/lib/accounts/schema";
 import { siteOrigin } from "@/lib/accounts/site-url";
-import { requireIdentity } from "@/lib/auth/authorize";
+import { readRole, requireIdentity } from "@/lib/auth/authorize";
 import { authFailure, captchaToken } from "@/lib/auth/captcha";
 import { isPwned, pwnedMessage } from "@/lib/accounts/pwned";
 export type AccountState = { message: string; success: boolean };
@@ -147,5 +147,9 @@ export async function passwordAction(
           : "We could not update your password. Check your current password, or request a fresh recovery link.",
       success: false,
     };
-  return { message: "Your password has been updated.", success: true };
+  if (form.get("reset") !== "1") return { message: "Your password has been updated.", success: true };
+  // After a reset, sign in again with the new password; signing out also ends any other sessions.
+  const staff = await readRole(identity.db, identity.userId).then((role) => role !== "customer", () => false);
+  await identity.db.auth.signOut();
+  redirect((staff ? "/staff/login" : "/login") + "?notice=password-updated");
 }
