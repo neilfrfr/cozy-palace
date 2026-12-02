@@ -118,11 +118,19 @@ export function FieldProblems() {
       el.removeAttribute("aria-invalid");
       el.removeAttribute("aria-describedby");
     };
+    // Number fields still accept "e", "+", "-" (and any letter in Firefox): keep typing and pasting to digits and a point.
+    const onType = (event: InputEvent) => {
+      const el = event.target;
+      if (el instanceof HTMLInputElement && el.type === "number" && event.data && /[^\d.]/.test(event.data))
+        event.preventDefault();
+    };
     // `invalid` doesn't bubble, so listen in the capture phase.
+    document.addEventListener("beforeinput", onType, true);
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("input", onEdit, true);
     document.addEventListener("change", onEdit, true);
     return () => {
+      document.removeEventListener("beforeinput", onType, true);
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("input", onEdit, true);
       document.removeEventListener("change", onEdit, true);

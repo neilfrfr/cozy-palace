@@ -3,8 +3,12 @@ import { getOperationalReservations } from "@/lib/operations/service";
 import {
   parseOperationsFilter,
   operationalStatuses,
+  paymentStates,
 } from "@/lib/operations/schema";
-import { OperationalReservationList } from "@/components/operational-reservation-list";
+import {
+  OperationalReservationList,
+  paymentLabels,
+} from "@/components/operational-reservation-list";
 import { formatLabel } from "@/lib/format";
 import { DatePicker } from "@/components/date-picker";
 export const dynamic = "force-dynamic";
@@ -18,6 +22,9 @@ export default async function OperationsQueue({
   const pageUrl = (page: number) => {
     const p = new URLSearchParams({ page: String(page), q: filter.q });
     if (filter.date) p.set("date", filter.date);
+    if (filter.to) p.set("to", filter.to);
+    if (filter.roomType) p.set("roomType", filter.roomType);
+    if (filter.payment) p.set("payment", filter.payment);
     if (filter.status) p.set("status", filter.status);
     if (filter.source) p.set("source", filter.source);
     if (filter.staying) p.set("staying", "1");
@@ -39,14 +46,43 @@ export default async function OperationsQueue({
       </header>
       <form className="operations-filters" action="/staff/reservations">
         <label>
-          Reference or guest
-          <input name="q" defaultValue={filter.q} maxLength={100} />
+          Search
+          <input
+            type="search"
+            name="q"
+            defaultValue={filter.q}
+            maxLength={100}
+            placeholder="Booking number, guest, email, phone or room"
+          />
         </label>
         <DatePicker
           name="date"
-          label="Arrival date"
+          label="Arrival from"
           defaultValue={filter.date}
         />
+        <DatePicker name="to" label="Arrival to" defaultValue={filter.to} />
+        <label>
+          Room type
+          <select name="roomType" defaultValue={filter.roomType ?? ""}>
+            <option value="">All room types</option>
+            {result.roomTypes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Payment
+          <select name="payment" defaultValue={filter.payment ?? ""}>
+            <option value="">Any payment</option>
+            {paymentStates.map((s) => (
+              <option key={s} value={s}>
+                {paymentLabels[s]}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Status
           <select name="status" defaultValue={filter.status ?? ""}>
@@ -74,7 +110,7 @@ export default async function OperationsQueue({
             value="1"
             defaultChecked={filter.staying}
           />
-          Include stays covering this date
+          Include stays covering the from date (no end date)
         </label>
         <div className="actions">
           <button className="primary">Apply filters</button>

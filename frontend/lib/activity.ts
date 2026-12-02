@@ -100,12 +100,28 @@ export type ActivityFilter = {
   page: number;
   employee?: string;
   type?: ActivityType;
+  /** Free text: a name, words of an action ("menu item"), or a record id. */
+  q?: string;
+  from?: string;
+  to?: string;
 };
+/**
+ * The PostgREST `or` filter for a search, or null for none. Characters that carry meaning
+ * in that syntax are dropped, so the text can't add conditions of its own.
+ */
+export function activitySearch(q?: string) {
+  const text = (q ?? "").replace(/[,()*%\\:."]/g, " ").trim().replace(/\s+/g, " ");
+  if (!text) return null;
+  const parts = [`actor_name.ilike.*${text}*`, `action.ilike.*${text.replaceAll(" ", "_")}*`];
+  if (z.uuid().safeParse(q?.trim()).success) parts.push(`record_id.eq.${q!.trim()}`);
+  return parts.join(",");
+}
 export function parseActivityFilter(
   input: Record<string, string | string[] | undefined>,
 ): ActivityFilter {
   const text = (k: string) =>
     typeof input[k] === "string" ? (input[k] as string) : "";
+  const day = (k: string) => z.iso.date().safeParse(text(k)).data;
   const employee = z.uuid().safeParse(text("employee")),
     type = z
       .enum(Object.keys(activityTypes) as [ActivityType, ...ActivityType[]])
@@ -114,6 +130,9 @@ export function parseActivityFilter(
     page: Math.max(1, Math.min(10000, Math.floor(Number(text("page"))) || 1)),
     employee: employee.success ? employee.data : undefined,
     type: type.success ? type.data : undefined,
+    q: text("q").trim().slice(0, 100) || undefined,
+    from: day("from"),
+    to: day("to"),
   };
 }
 /** The Manila calendar day containing `now`. Manila is UTC+8 all year (no DST). */

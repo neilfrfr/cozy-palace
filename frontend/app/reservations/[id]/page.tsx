@@ -31,6 +31,9 @@ export default async function Details({
   const r = await getReservation(id);
   if (!r) notFound();
   const allocation = r.room_bookings[0];
+  const money = paidAndBalance(r);
+  // A cancelled booking's payment stays "paid" until its refund lands; don't tell the guest they paid or owe.
+  const paidLive = isPaid(r) && !["cancelled", "expired"].includes(r.status);
   const rooms = ["draft", "pending", "confirmed"].includes(r.status)
     ? await getRooms()
     : [];
@@ -60,30 +63,53 @@ export default async function Details({
           <dt>Total in PHP</dt>
           <dd>₱{Number(r.total).toLocaleString("en-PH")}</dd>
         </div>
+        {paidLive && (
+          <>
+            <div>
+              <dt>Paid so far</dt>
+              <dd className="amount-paid">
+                ₱{money.paid.toLocaleString("en-PH")}
+              </dd>
+            </div>
+            <div>
+              <dt>Balance due at the hotel</dt>
+              <dd className={money.balance > 0 ? "amount-due" : "amount-paid"}>
+                ₱{money.balance.toLocaleString("en-PH")}
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
       {r.status === "draft" && (
-        <div className="notice">
+        <div className="notice info">
           Your draft is saved. The room is not reserved until you submit your
           request.
         </div>
       )}
       {r.status === "pending" && (
-        <div className="notice">
+        <div className={"notice " + (isPaid(r) ? "info" : "warning")}>
           {isPaid(r)
             ? "Your request is awaiting staff confirmation."
             : "Pay with E-wallet checkout so our staff can confirm your booking."}{" "}
           We hold the room for you until your check-in day.
         </div>
       )}
-      {isPaid(r) && (
-        <div className="notice">
-          {paidAndBalance(r).balance > 0
-            ? `Deposit of ₱${paidAndBalance(r).paid.toLocaleString("en-PH")} received. Balance due at the hotel: ₱${paidAndBalance(r).balance.toLocaleString("en-PH")}.`
+      {paidLive && (
+        <div className={"notice " + (money.balance > 0 ? "warning" : "success")}>
+          {money.balance > 0
+            ? `Deposit of ₱${money.paid.toLocaleString("en-PH")} received. Balance due at the hotel: ₱${money.balance.toLocaleString("en-PH")}.`
             : "Payment received. Thank you."}
         </div>
       )}
+      {(r.status === "cancelled" || r.status === "expired") && (
+        <div className="notice error">
+          {r.status === "cancelled"
+            ? "This booking was cancelled. The room is no longer held for you."
+            : "This request expired before it was confirmed. The room is no longer held for you."}
+        </div>
+      )}
       {["pending", "confirmed"].includes(r.status) && (
-        <div className="notice">
+        <div className="notice info">
           {guestCanCancel(allocation?.check_in ?? "")
             ? "You can cancel online until 11:59 PM (Manila time) two days before check-in."
             : errorMessages.CANCEL_CUTOFF}
@@ -92,7 +118,7 @@ export default async function Details({
       {r.payments
         ?.filter((p) => p.status === "refunded")
         .map((p) => (
-          <div className="notice" key={p.refunded_at}>
+          <div className="notice info" key={p.refunded_at}>
             Your payment of ₱{Number(p.amount_paid).toLocaleString("en-PH")} was
             refunded on {bookedAt(p.refunded_at!)}. It can take a few days to
             appear in your GCash or Maya account.

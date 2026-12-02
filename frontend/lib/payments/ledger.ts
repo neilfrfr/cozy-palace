@@ -1,5 +1,7 @@
 import "server-only";
+import { z } from "zod";
 import { requireStaff } from "@/lib/auth/authorize";
+import { addDays } from "@/lib/reservations/availability";
 
 export type LedgerPayment = {
   id: string;
@@ -63,15 +65,51 @@ export function parseRefundAmount(input: unknown, max = Infinity) {
   return amount > 0 && amount <= max ? amount : null;
 }
 
-export async function getLedger() {
+export const paymentStatuses = ["open", "paid", "review", "refunded"] as const;
+export const paymentMethods = ["xendit", "cash", "gcash", "maya", "card", "bank_transfer"] as const;
+export type PaymentFilter = {
+  q: string;
+  status?: (typeof paymentStatuses)[number];
+  method?: (typeof paymentMethods)[number];
+  from?: string;
+  to?: string;
+};
+/** Filters from the URL; anything malformed is dropped. */
+export function parsePaymentFilter(
+  input: Record<string, string | string[] | undefined>,
+): PaymentFilter {
+  const text = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : "");
+  const pick = <T extends readonly string[]>(list: T, v: string) =>
+    (list as readonly string[]).includes(v) ? (v as T[number]) : undefined;
+  const day = (v: string) => z.iso.date().safeParse(v).data;
+  return {
+    q: text("q").trim().slice(0, 100),
+    status: pick(paymentStatuses, text("status")),
+    method: pick(paymentMethods, text("method")),
+    from: day(text("from")),
+    to: day(text("to")),
+  };
+}
+const manilaMidnight = (d: string) => d + "T00:00:00+08:00";
+
+/** True when the payment's booking number or guest contains `q`, ignoring case. */
+export const matchesSearch = (p: LedgerPayment, q: string) => {
+  const needle = q.toLowerCase();
+  return [p.reservations.reference, p.reservations.guest_full_name, p.reservations.customer?.full_name, p.payment_reference, p.provider_payment_id]
+    .some((v) => v?.toLowerCase().includes(needle));
+};
+
+export async function getLedger(f: PaymentFilter = { q: "" }) {
   const { db } = await requireStaff();
-  const [all, due] = await Promise.all([
-    // shortcut: newest 200 only, add paging when the hotel takes more than that between reviews.
-    db
-      .from("payments")
-      .select(columns)
-      .order("created_at", { ascending: false })
-      .limit(200),
+  let all = db.from("payments").select(columns);
+  if (f.status) all = all.eq("status", f.status);
+  if (f.method) all = f.method === "xendit" ? all.is("method", null) : all.eq("method", f.method);
+  // Dates are Manila days, on when the payment was made (or started, if still open).
+  if (f.from) all = all.gte("created_at", manilaMidnight(f.from));
+  if (f.to) all = all.lt("created_at", manilaMidnight(addDays(f.to, 1)));
+  const [found, due] = await Promise.all([
+    // shortcut: newest 200 matching only, and the search runs on those; add paging when the hotel takes more than that between reviews.
+    all.order("created_at", { ascending: false }).limit(200),
     db
       .from("payments")
       .select(columns)
@@ -79,9 +117,10 @@ export async function getLedger() {
       .in("reservations.status", ["cancelled", "expired"])
       .order("paid_at", { ascending: true }),
   ]);
-  if (all.error || due.error) throw Error("Payments could not be loaded.");
+  if (found.error || due.error) throw Error("Payments could not be loaded.");
+  const rows = found.data as unknown as LedgerPayment[];
   return {
-    payments: all.data as unknown as LedgerPayment[],
+    payments: f.q ? rows.filter((p) => matchesSearch(p, f.q)) : rows,
     needsRefund: due.data as unknown as LedgerPayment[],
   };
 }

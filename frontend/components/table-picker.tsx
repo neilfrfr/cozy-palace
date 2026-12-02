@@ -124,10 +124,28 @@ export function TablePicker({
     };
   }, [date, time, today, lastDay, refresh, deferAvailability, showPlan]);
 
+  /** Why a table can't be picked, in the guest's words; empty when it can. */
+  const blocked = (t: DiningTable) =>
+    t.operational_state !== "available"
+      ? "Closed"
+      : booked.has(t.id)
+        ? "Booked at this time"
+        : typeof guests === "number" && t.capacity < guests
+          ? `Seats ${t.capacity}, too small for ${guests}`
+          : "";
+  const fitting = tables.filter(fits).length;
+
   function pin(t: DiningTable, at?: { left: string; top: string }) {
     const open = fits(t) && !!time;
+    const why = blocked(t);
     const state =
-      t.id === selected?.id ? "selected" : open ? "open" : "closed";
+      t.id === selected?.id
+        ? "selected"
+        : open
+          ? "open"
+          : why.startsWith("Seats")
+            ? "small"
+            : "closed";
     return (
       <button
         key={t.id}
@@ -135,12 +153,19 @@ export function TablePicker({
         className={"table-pin " + state + (at ? "" : " table-pin-other")}
         style={at}
         disabled={!open}
+        title={why || `Seats ${t.capacity}`}
         aria-pressed={t.id === selected?.id}
-        aria-label={`Table ${t.table_number}, ${areaOf(t)}, up to ${t.capacity} guests${open ? "" : booked.has(t.id) ? ", booked" : ", not available"}`}
+        aria-label={`Table ${t.table_number}, ${areaOf(t)}, ${t.capacity} chairs${why ? ", " + why.toLowerCase() : ""}`}
         onClick={() => setSelectedId(t.id)}
       >
         {t.table_number}
-        {!at && <small>{t.capacity} seats</small>}
+        {at ? (
+          <span className="table-seats" aria-hidden="true">
+            {t.capacity}
+          </span>
+        ) : (
+          <small>{t.capacity} chairs</small>
+        )}
       </button>
     );
   }
@@ -248,7 +273,7 @@ export function TablePicker({
           </select>
         </label>
         <label>
-          Party size
+          Party size (chairs needed)
           <input
             type="number"
             min="1"
@@ -296,18 +321,27 @@ export function TablePicker({
         </div>
       )}
       <ul className="table-picker-legend" aria-hidden="true">
-        <li className="open">Available</li>
-        <li className="selected">Selected</li>
-        <li className="closed">Booked, unavailable or too small</li>
+        <li className="open">Fits your party</li>
+        <li className="selected">Your table</li>
+        <li className="small">Too few chairs</li>
+        <li className="closed">Booked or closed</li>
+        <li className="seats">Number of chairs</li>
       </ul>
       <p className="table-picker-summary" aria-live="polite">
+        {typeof guests === "number" && date && time && (
+          <span className="table-picker-booking">
+            {guests} {guests === 1 ? "guest" : "guests"} · {date} at {slotLabel(time)}
+          </span>
+        )}
         {selected
-          ? `Table ${selected.table_number} · ${areaOf(selected)} · up to ${selected.capacity} guests · ${date} at ${slotLabel(time)}`
+          ? `Table ${selected.table_number} · ${areaOf(selected)} · ${selected.capacity} chairs`
           : !tables.length
             ? "No tables are listed yet."
-            : others.length
-              ? "Choose a table on the floor plan or below it."
-              : "Choose a table on the floor plan."}
+            : !time || typeof guests !== "number"
+              ? "Choose a time and party size to see which tables fit."
+              : fitting
+                ? `${fitting} of ${tables.length} tables have enough chairs and are free. Choose one${others.length ? " on the floor plan or below it" : " on the floor plan"}.`
+                : `No free table seats ${guests} at this time. Try another time or a smaller party.`}
       </p>
       {contact && (
         <div className="table-picker-fields contact">

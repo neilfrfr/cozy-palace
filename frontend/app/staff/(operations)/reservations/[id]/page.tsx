@@ -87,7 +87,7 @@ export default async function OperationalDetail({
       </dl>
       {message && (
         <p
-          className={"notice" + (error ? " error" : "")}
+          className={"notice" + (error ? " error" : " success")}
           role={error ? "alert" : "status"}
         >
           {message}

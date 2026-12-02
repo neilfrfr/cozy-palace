@@ -245,3 +245,14 @@ test("contact form explains each rejected field under it", async ({ page }) => {
   await expect(name).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("Fill in this field.")).toHaveCount(2);
 });
+
+test("number fields take digits only, typed or pasted", async ({ page }) => {
+  await page.goto("/");
+  const guests = page.locator("input[name=guests]").first();
+  // Retried until the root layout's listener is attached after hydration.
+  await expect(async () => {
+    await guests.fill("");
+    await guests.pressSequentially("1e+a-2");
+    await expect(guests).toHaveValue("12", { timeout: 500 });
+  }).toPass();
+});

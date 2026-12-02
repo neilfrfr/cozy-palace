@@ -1,6 +1,15 @@
 import Link from "next/link";
 import type { OperationalReservation } from "@/lib/operations/service";
 import { bookedAt, formatLabel, sourceLabel } from "@/lib/format";
+import type { PaymentState } from "@/lib/operations/schema";
+
+export const paymentLabels: Record<PaymentState, string> = {
+  unpaid: "Unpaid",
+  deposit: "Deposit paid",
+  paid: "Paid in full",
+  review: "Payment to check",
+  refunded: "Refunded",
+};
 export function OperationalReservationList({
   rows,
 }: {
@@ -27,12 +36,12 @@ export function OperationalReservationList({
         </caption>
         <thead>
           <tr>
-            <th>Reference and guest</th>
+            <th>Booking number</th>
             <th>Stay</th>
             <th>Room</th>
             <th>Booked on</th>
             <th>Source</th>
-            <th>Status</th>
+            <th>Status and payment</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -66,6 +75,17 @@ export function OperationalReservationList({
                 <span className={"status " + r.status}>
                   {formatLabel(r.status)}
                 </span>
+                {r.payment_state && (
+                  <span className={"pay-chip pay-" + r.payment_state}>
+                    {paymentLabels[r.payment_state]}
+                    {r.payment_state === "deposit" && (
+                      <small>
+                        ₱{Number(r.paid_amount).toLocaleString("en-PH")} of ₱
+                        {Number(r.total).toLocaleString("en-PH")}
+                      </small>
+                    )}
+                  </span>
+                )}
               </td>
               <td>
                 <Link

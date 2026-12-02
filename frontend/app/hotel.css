@@ -1218,7 +1218,9 @@ body {
   box-shadow:
     inset 0 0 0 1px rgb(60 30 10 / 0.35),
     0 2px 6px rgb(60 40 20 / 0.35);
-  transition: transform 150ms ease-out;
+  transition:
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease;
 }
 .table-pin.open {
   background-color: var(--plan-green);
@@ -1226,12 +1228,18 @@ body {
 .table-pin.selected {
   background-color: var(--plan-wood);
   border-color: #fff;
-  transform: translate(-50%, -50%) scale(1.15);
+  transform: translate(-50%, -50%) scale(1.1);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 2px 6px rgb(60 40 20 / 0.35);
 }
+/* Fade the stain, not the button, so the number and chair badge stay readable. */
 .table-pin.closed {
-  background-color: var(--plan-stone);
-  opacity: 0.8;
+  background-color: color-mix(in srgb, var(--plan-stone) 80%, transparent);
   cursor: not-allowed;
+}
+.table-pin.open:active {
+  transform: translate(-50%, -50%) scale(0.95);
 }
 @media (hover: hover) and (pointer: fine) {
   .table-pin.open:hover {
@@ -1255,6 +1263,7 @@ body {
 }
 .table-pin.table-pin-other small { font-size: 11px; font-weight: 600; }
 .table-pin.table-pin-other.selected { transform: scale(1.08); }
+.table-pin.table-pin-other.open:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
   .table-pin.table-pin-other.open:hover { transform: scale(1.05); }
 }
@@ -1468,4 +1477,55 @@ main:has(.about-cta) {
   .about-statement {
     padding: 48px 0 56px;
   }
+}
+/* Chair count on each floor-plan table, and "too few chairs" told apart from booked. */
+.table-seats {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  border: 1px solid var(--plan-stone);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: none;
+  pointer-events: none;
+}
+.table-pin.small {
+  background-color: color-mix(in srgb, var(--plan-stone) 60%, transparent);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.table-picker-legend .small::before {
+  background: var(--plan-stone);
+  opacity: 0.6;
+  outline: 1px dashed var(--plan-stone);
+  outline-offset: 1px;
+}
+.table-picker-legend .seats::before {
+  content: "4";
+  width: auto;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--plan-stone);
+  background: #fff;
+  color: var(--navy);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 15px;
+}
+.table-picker-booking {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 400;
+  color: var(--muted);
 }

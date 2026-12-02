@@ -80,7 +80,7 @@ export function CheckoutSummary({
         </dl>
       </section>
       {returned && (
-        <p className="notice" role="status">
+        <p className="notice success" role="status">
           Thank you. Xendit reports the payment to us, usually within a
           minute. Our staff confirm your reservation if they haven&apos;t
           already.

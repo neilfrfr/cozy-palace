@@ -28,20 +28,31 @@ export const operationalStatuses = [
   "cancelled",
   "expired",
 ] as const;
+export const paymentStates = ["unpaid", "deposit", "paid", "review", "refunded"] as const;
+export type PaymentState = (typeof paymentStates)[number];
 export type OperationsFilter = {
   q: string;
   page: number;
   date?: string;
+  /** With `date`, arrivals from `date` to `to` inclusive. */
+  to?: string;
+  roomType?: string;
+  payment?: PaymentState;
   status?: (typeof operationalStatuses)[number];
   source?: "customer_online" | "staff_guest" | "guest_online";
   staying: boolean;
 };
+const addYear = (d: string) =>
+  new Date(Date.parse(d + "T00:00:00Z") + 366 * 864e5).toISOString().slice(0, 10);
 export function parseOperationsFilter(
   input: Record<string, string | string[] | undefined>,
 ): OperationsFilter {
   const text = (k: string) =>
     typeof input[k] === "string" ? (input[k] as string) : "";
   const date = z.iso.date().safeParse(text("date")),
+    to = z.iso.date().safeParse(text("to")),
+    roomType = z.uuid().safeParse(text("roomType")),
+    payment = z.enum(paymentStates).safeParse(text("payment")),
     status = z.enum(operationalStatuses).safeParse(text("status")),
     source = z
       .enum(["customer_online", "staff_guest", "guest_online"])
@@ -53,6 +64,13 @@ export function parseOperationsFilter(
       ? Math.max(1, Math.min(10000, Math.floor(page) || 1))
       : 1,
     date: date.success ? date.data : undefined,
+    // The database refuses a range without a start, backwards, or over a year.
+    to:
+      date.success && to.success && to.data >= date.data && to.data <= addYear(date.data)
+        ? to.data
+        : undefined,
+    roomType: roomType.success ? roomType.data : undefined,
+    payment: payment.success ? payment.data : undefined,
     status: status.success ? status.data : undefined,
     source: source.success ? source.data : undefined,
     staying: text("staying") === "1",

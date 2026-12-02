@@ -12,6 +12,7 @@ import {
 } from "./availability";
 import { businessDate } from "@/lib/operations/schema";
 import {
+  activitySearch,
   activityTypes,
   manilaDay,
   shiftOf,
@@ -143,6 +144,11 @@ export async function getActivity(f: ActivityFilter) {
     .select("id,actor_id,actor_name,actor_role,action,record_id,occurred_at");
   if (f.employee) q = q.eq("actor_id", f.employee);
   if (f.type) q = q.in("action", [...activityTypes[f.type].actions]);
+  const search = activitySearch(f.q);
+  if (search) q = q.or(search);
+  // Manila days, inclusive.
+  if (f.from) q = q.gte("occurred_at", f.from + "T00:00:00+08:00");
+  if (f.to) q = q.lt("occurred_at", addDays(f.to, 1) + "T00:00:00+08:00");
   const [{ data, error }, employees] = await Promise.all([
     q.order("occurred_at", { ascending: false }).range(from, from + 24),
     db.from("staff_roles").select("user_id,profiles(full_name)"),

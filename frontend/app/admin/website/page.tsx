@@ -64,7 +64,7 @@ export default async function Website({
       </p>
       {message && (
         <p
-          className={"notice" + (error ? " error" : "")}
+          className={"notice" + (error ? " error" : " success")}
           role={error ? "alert" : "status"}
         >
           {message}

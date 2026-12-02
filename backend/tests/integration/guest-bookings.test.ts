@@ -241,6 +241,32 @@ it("operational search is literal and paginated counts cover all matches", async
   expect(second.r.rows).toHaveLength(0);
   await expect(as(customer, sql, ["", 1])).rejects.toThrow("FORBIDDEN");
 });
+it("operational search filters by arrival range, room type and payment state", async () => {
+  const a = await guest(admin, "2027-11-03", "2027-11-04", key(), "Range Paid");
+  await guest(admin, "2027-11-20", "2027-11-21", key(), "Range Later");
+  // Paid in full: one paid payment covering the total.
+  await db.query(
+    "insert into payments(reservation_id,status,amount,amount_paid,paid_at) select id,'paid',total,total,now() from reservations where id=$1",
+    [a.r.id],
+  );
+  const q = (args: unknown[]) =>
+    as(admin, "select operational_queue('',$1::date,null,null,1,false,$2::date,$3::uuid,$4) as r", args).then(
+      (x) => (x.rows[0] as { r: { count: number; rows: { guest_full_name: string; payment_state: string }[] } }).r,
+    );
+  const range = await q(["2027-11-01", "2027-11-10", null, null]);
+  expect(range.rows.map((r) => [r.guest_full_name, r.payment_state])).toEqual([["Range Paid", "paid"]]);
+  expect((await q(["2027-11-01", "2027-11-30", null, "unpaid"])).rows.map((r) => r.guest_full_name)).toEqual(["Range Later"]);
+  const type = (await db.query<{ id: string }>("select room_type_id id from rooms where id=$1", [room])).rows[0].id;
+  expect((await q(["2027-11-01", "2027-11-30", type, null])).count).toBe(2);
+  expect((await q(["2027-11-01", "2027-11-30", "f0000000-0000-4000-8000-000000000000", null])).count).toBe(0);
+  // Half refunded after cancelling: the payment stays 'paid' but the booking reads as refunded.
+  const pay = (await db.query<{ id: string }>("select id from payments where reservation_id=$1", [a.r.id])).rows[0].id;
+  await db.query("update reservations set status='cancelled' where id=$1", [a.r.id]);
+  await db.query("insert into refunds(payment_id,amount,status,created_by) select id,amount_paid/2,'succeeded',$2 from payments where id=$1", [pay, admin]);
+  expect((await q(["2027-11-01", "2027-11-10", null, "refunded"])).rows.map((r) => r.guest_full_name)).toEqual(["Range Paid"]);
+  await expect(q(["2027-11-10", "2027-11-01", null, null])).rejects.toThrow("INVALID_INPUT");
+  await expect(q([null, null, null, "free"])).rejects.toThrow("INVALID_INPUT");
+});
 it("rechecks employee authority after the locking boundary", async () => {
   // Inject a role revocation at the advisory-lock boundary in the real routine.
   // A dedicated hook avoids replacing PGlite's built-in lock implementation.

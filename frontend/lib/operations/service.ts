@@ -6,6 +6,7 @@ import {
   businessDate,
   parseOperationsFilter,
   type OperationsFilter,
+  type PaymentState,
 } from "./schema";
 import { addDays } from "@/lib/reports";
 import {
@@ -15,6 +16,9 @@ import {
   roomsTonight,
 } from "./overview";
 export type OperationalReservation = Reservation & {
+  /** Only from the queue: money in, and where the booking stands on payment. */
+  paid_amount?: number;
+  payment_state?: PaymentState;
   customer_name: string | null;
   creator_name: string | null;
   room_number: string;
@@ -24,15 +28,21 @@ export async function getOperationalReservations(
   filter: OperationsFilter = parseOperationsFilter({}),
 ) {
   const { db } = await requireStaff();
-  const { data, error } = await db.rpc("operational_queue", {
-    p_query: filter.q,
-    p_date: filter.date ?? null,
-    p_status: filter.status ?? null,
-    p_source: filter.source ?? null,
-    p_page: filter.page,
-    p_staying: filter.staying,
-  });
-  if (error)
+  const [{ data, error }, types] = await Promise.all([
+    db.rpc("operational_queue", {
+      p_query: filter.q,
+      p_date: filter.date ?? null,
+      p_status: filter.status ?? null,
+      p_source: filter.source ?? null,
+      p_page: filter.page,
+      p_staying: filter.staying,
+      p_to: filter.to ?? null,
+      p_room_type: filter.roomType ?? null,
+      p_payment: filter.payment ?? null,
+    }),
+    db.from("room_types").select("id,name").order("name"),
+  ]);
+  if (error || types.error)
     throw Error(
       "The operations queue could not be loaded. Check the guest-booking migrations and try again.",
     );
@@ -41,6 +51,7 @@ export async function getOperationalReservations(
       (r) => normalizeReservation(r) as OperationalReservation,
     ),
     count: Number(data.count),
+    roomTypes: types.data!,
   };
 }
 export async function getOperationalReservation(

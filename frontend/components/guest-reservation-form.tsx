@@ -189,7 +189,7 @@ export function GuestReservationForm({
   if (booked)
     return (
       <div className="guest-workflow">
-        <section className="notice" role="status">
+        <section className="notice success" role="status">
           <h2>Booking request {booked.reference} received</h2>
           <p>
             We have emailed the details to {booked.email}. The room is held

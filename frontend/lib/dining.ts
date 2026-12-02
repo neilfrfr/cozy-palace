@@ -83,3 +83,30 @@ const diningErrors: Record<string, string> = {
 };
 export const diningError = (code: string) =>
   diningErrors[code] ?? errorMessages[code] ?? errorMessages.REQUEST_FAILED;
+
+export type TableFilter = { q: string; status?: string; slot?: string };
+/** Seating time as "HH:MM" in Manila, matching `diningSlots`. */
+export const seatingSlot = (startAt: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Manila",
+  }).format(new Date(startAt));
+/** Narrows table bookings by booking number, guest name or phone, table, status and seating time. */
+export function filterTableBookings(rows: TableBooking[], f: TableFilter) {
+  const q = f.q.trim().toLowerCase();
+  return rows.filter(
+    (r) =>
+      (!f.status || r.status === f.status) &&
+      (!f.slot || seatingSlot(r.table_bookings.start_at) === f.slot) &&
+      (!q ||
+        [
+          r.reference,
+          r.guest_full_name,
+          r.customer?.full_name,
+          r.guest_phone,
+          r.table_bookings.restaurant_tables.table_number,
+        ].some((v) => v?.toLowerCase().includes(q))),
+  );
+}

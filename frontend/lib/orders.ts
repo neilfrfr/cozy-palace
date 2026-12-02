@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeReference } from "@/lib/format";
+import { addDays } from "@/lib/reservations/availability";
 
 export type MenuSection = {
   id: string;
@@ -83,9 +84,16 @@ const orderFields =
   "id,reference,status,total,note,version,created_at,paid_at,payment_method,payment_reference,reservations(reference,guest_full_name,customer:profiles!reservations_customer_id_fkey(full_name)),rooms(room_number),staff:profiles!orders_staff_id_fkey(full_name),order_items(name,unit_price,quantity)";
 
 /** RLS limits customers to their own orders; staff see all unless a customer is given. */
+export type OrderFilter = {
+  q: string;
+  status?: Order["status"];
+  payment?: "paid" | "unpaid" | "room";
+  date?: string;
+};
 export async function getOrders(
   customerId?: string,
   limit = 50,
+  f: OrderFilter = { q: "" },
 ): Promise<Order[]> {
   const db = await createClient();
   let query = db
@@ -94,9 +102,23 @@ export async function getOrders(
     .order("created_at", { ascending: false })
     .limit(limit);
   if (customerId) query = query.eq("customer_id", customerId);
+  if (f.status) query = query.eq("status", f.status);
+  if (f.payment === "paid") query = query.not("paid_at", "is", null);
+  if (f.payment === "unpaid") query = query.is("paid_at", null).is("room_id", null);
+  if (f.payment === "room") query = query.is("paid_at", null).not("room_id", "is", null);
+  if (f.date)
+    query = query.gte("created_at", f.date + "T00:00:00+08:00").lt("created_at", addDays(f.date, 1) + "T00:00:00+08:00");
+  // shortcut: text search runs over the newest `limit` orders only; the page says so. Move it into SQL if staff need older orders without a date.
   const { data } = await query;
-  return (data ?? []) as unknown as Order[];
+  const rows = (data ?? []) as unknown as Order[];
+  return f.q ? rows.filter((o) => orderMatches(o, f.q)) : rows;
 }
+/** True when the order number, booking number, guest or room contains `q`, ignoring case. */
+export const orderMatches = (o: Order, q: string) => {
+  const needle = q.trim().toLowerCase();
+  return [o.reference, o.reservations?.reference, o.reservations?.guest_full_name, o.reservations?.customer?.full_name, o.rooms?.room_number, o.note]
+    .some((v) => v?.toLowerCase().includes(needle));
+};
 
 /** A stay's room charges, oldest first, for its room bill. */
 export async function getRoomCharges(reservationId: string): Promise<Order[]> {

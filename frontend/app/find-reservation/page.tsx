@@ -20,7 +20,7 @@ export default async function FindReservation({
           and the booking number from your confirmation email.
         </p>
         {(await searchParams)?.paid === "1" && (
-          <p className="notice" role="status">
+          <p className="notice success" role="status">
             Thank you, your payment went through. We&apos;ll email you once
             it&apos;s recorded, and look up your booking here to see it.
           </p>
