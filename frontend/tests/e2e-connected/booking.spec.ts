@@ -23,12 +23,12 @@ test("real account saves, reloads, edits and deletes its draft", async ({
   if (await phone.count()) await phone.fill("9171234567");
   await page.getByRole("button", { name: "Save reservation draft" }).click();
   await expect(
-    page.getByRole("heading", { name: /^Reservation \S+$/ }),
+    page.getByRole("heading", { name: /^Booking Number: R-\d{8}-\d+$/ }),
   ).toBeVisible();
   const reservationUrl = page.url();
-  const reference = await page.getByRole("heading", { name: /^Reservation \S+$/ }).innerText();
+  const reference = await page.getByRole("heading", { name: /^Booking Number: R-\d{8}-\d+$/ }).innerText();
   await page.goto(`${reservationUrl}/checkout`);
-  await expect(page.getByText(reference.replace("Reservation ", ""), { exact: true })).toBeVisible();
+  await expect(page.getByText(reference.replace("Booking Number: ", ""), { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Payment unavailable" })).toBeDisabled();
   await expect(page.locator("input")).toHaveCount(0);
   for (const id of ["invalid-id", "ffffffff-ffff-4fff-8fff-ffffffffffff", process.env.TEST_FOREIGN_RESERVATION_ID].filter(Boolean)) {
