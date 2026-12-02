@@ -1469,3 +1469,54 @@ main:has(.about-cta) {
     padding: 48px 0 56px;
   }
 }
+/* Chair count on each floor-plan table, and "too few chairs" told apart from booked. */
+.table-seats {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  border: 1px solid var(--plan-stone);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: none;
+}
+.table-pin.small {
+  background-color: var(--plan-stone);
+  border-style: dashed;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.table-picker-legend .small::before {
+  background: var(--plan-stone);
+  opacity: 0.6;
+  outline: 1px dashed var(--plan-stone);
+  outline-offset: 1px;
+}
+.table-picker-legend .seats::before {
+  content: "4";
+  width: auto;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--plan-stone);
+  background: #fff;
+  color: var(--navy);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 15px;
+}
+.table-picker-booking {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 400;
+  color: var(--muted);
+}

@@ -83,9 +83,16 @@ const orderFields =
   "id,reference,status,total,note,version,created_at,paid_at,payment_method,payment_reference,reservations(reference,guest_full_name,customer:profiles!reservations_customer_id_fkey(full_name)),rooms(room_number),staff:profiles!orders_staff_id_fkey(full_name),order_items(name,unit_price,quantity)";
 
 /** RLS limits customers to their own orders; staff see all unless a customer is given. */
+export type OrderFilter = {
+  q: string;
+  status?: Order["status"];
+  payment?: "paid" | "unpaid" | "room";
+  date?: string;
+};
 export async function getOrders(
   customerId?: string,
   limit = 50,
+  f: OrderFilter = { q: "" },
 ): Promise<Order[]> {
   const db = await createClient();
   let query = db
@@ -94,9 +101,24 @@ export async function getOrders(
     .order("created_at", { ascending: false })
     .limit(limit);
   if (customerId) query = query.eq("customer_id", customerId);
+  if (f.status) query = query.eq("status", f.status);
+  if (f.payment === "paid") query = query.not("paid_at", "is", null);
+  if (f.payment === "unpaid") query = query.is("paid_at", null).is("room_id", null);
+  if (f.payment === "room") query = query.is("paid_at", null).not("room_id", "is", null);
+  if (f.date) {
+    const next = new Date(Date.parse(f.date + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+    query = query.gte("created_at", f.date + "T00:00:00+08:00").lt("created_at", next + "T00:00:00+08:00");
+  }
   const { data } = await query;
-  return (data ?? []) as unknown as Order[];
+  const rows = (data ?? []) as unknown as Order[];
+  return f.q ? rows.filter((o) => orderMatches(o, f.q)) : rows;
 }
+/** True when the order number, booking number, guest or room contains `q`, ignoring case. */
+export const orderMatches = (o: Order, q: string) => {
+  const needle = q.trim().toLowerCase();
+  return [o.reference, o.reservations?.reference, o.reservations?.guest_full_name, o.reservations?.customer?.full_name, o.rooms?.room_number, o.note]
+    .some((v) => v?.toLowerCase().includes(needle));
+};
 
 /** A stay's room charges, oldest first, for its room bill. */
 export async function getRoomCharges(reservationId: string): Promise<Order[]> {

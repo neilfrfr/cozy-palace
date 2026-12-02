@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getActivity } from "@/lib/reservations/service";
 import { WorkspaceNav } from "@/components/workspace-nav";
+import { DatePicker } from "@/components/date-picker";
 import { formatLabel } from "@/lib/format";
 import { activityTypes, parseActivityFilter } from "@/lib/activity";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,9 @@ export default async function Activity({
     new URLSearchParams({
       ...(f.employee && { employee: f.employee }),
       ...(f.type && { type: f.type }),
+      ...(f.q && { q: f.q }),
+      ...(f.from && { from: f.from }),
+      ...(f.to && { to: f.to }),
       page: String(n),
     });
   return (
@@ -28,6 +32,16 @@ export default async function Activity({
         and system activity are listed separately from employee actions.
       </p>
       <form className="operations-filters">
+        <label>
+          Search
+          <input
+            type="search"
+            name="q"
+            defaultValue={f.q}
+            maxLength={100}
+            placeholder="Name, action or record ID"
+          />
+        </label>
         <label>
           Employee
           <select name="employee" defaultValue={f.employee ?? ""}>
@@ -50,7 +64,14 @@ export default async function Activity({
             ))}
           </select>
         </label>
+        <DatePicker name="from" label="From" defaultValue={f.from} />
+        <DatePicker name="to" label="To" defaultValue={f.to} />
         <button className="button">Show</button>
+        {(f.q || f.employee || f.type || f.from || f.to) && (
+          <Link className="text-link" href="/admin/activity">
+            Clear
+          </Link>
+        )}
       </form>
       <div className="table-wrap activity-log-table">
         <table>
@@ -89,7 +110,7 @@ export default async function Activity({
           </tbody>
         </table>
         {rows.length === 0 && (
-          <p className="empty">No activity on this page.</p>
+          <p className="empty">No activity matches these filters on this page.</p>
         )}
       </div>
       <div className="actions">

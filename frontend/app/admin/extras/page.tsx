@@ -127,7 +127,7 @@ export default async function Extras({
       </p>
       {message && (
         <p
-          className={"notice" + (error ? " error" : "")}
+          className={"notice" + (error ? " error" : " success")}
           role={error ? "alert" : "status"}
         >
           {message}

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import {
   getLedger,
+  parsePaymentFilter,
+  paymentMethods,
+  paymentStatuses,
   refundable,
   refundPending,
   verifiable,
@@ -13,6 +16,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { bookedAt, formatLabel } from "@/lib/format";
 import { peso } from "@/lib/orders";
 import { RefundExpansion } from "@/components/refund-expansion";
+import { DatePicker } from "@/components/date-picker";
 export const dynamic = "force-dynamic";
 
 const messages: Record<string, string> = {
@@ -199,12 +203,14 @@ function PaymentTable({
 export default async function Payments({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ notice, error }, { payments, needsRefund }] = await Promise.all([
-    searchParams,
-    getLedger(),
-  ]);
+  const params = await searchParams;
+  const notice = typeof params.notice === "string" ? params.notice : undefined;
+  const error = typeof params.error === "string" ? params.error : undefined;
+  const f = parsePaymentFilter(params);
+  const filtered = !!(f.q || f.status || f.method || f.from || f.to);
+  const { payments, needsRefund } = await getLedger(f);
   const message = messages[error ?? notice ?? ""];
   return (
     <>
@@ -223,7 +229,7 @@ export default async function Payments({
       </header>
       {message && (
         <p
-          className={"notice" + (error ? " error" : "")}
+          className={"notice" + (error ? " error" : " success")}
           role={error ? "alert" : "status"}
         >
           {message}
@@ -246,8 +252,56 @@ export default async function Payments({
       </section>
       <section className="operations-section">
         <h2>All payments</h2>
+        <form className="operations-filters" role="search" aria-label="Payments">
+          <label>
+            Search
+            <input
+              type="search"
+              name="q"
+              defaultValue={f.q}
+              maxLength={100}
+              placeholder="Booking number, guest or payment reference"
+            />
+          </label>
+          <label>
+            Status
+            <select name="status" defaultValue={f.status ?? ""}>
+              <option value="">All statuses</option>
+              {paymentStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {s === "open" ? "Awaiting payment" : s === "review" ? "To check" : formatLabel(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Method
+            <select name="method" defaultValue={f.method ?? ""}>
+              <option value="">All methods</option>
+              {paymentMethods.map((m) => (
+                <option key={m} value={m}>
+                  {m === "xendit" ? "Online (Xendit)" : methodLabel(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <DatePicker name="from" label="From" defaultValue={f.from} />
+          <DatePicker name="to" label="To" defaultValue={f.to} />
+          <div className="actions">
+            <button className="primary">Apply filters</button>
+            {filtered && (
+              <Link href="/staff/payments" className="text-link">
+                Clear
+              </Link>
+            )}
+          </div>
+        </form>
         <PaymentTable rows={payments} caption="All payments, newest first" />
-        {payments.length === 0 && <p className="empty">No payments yet.</p>}
+        {payments.length === 0 && (
+          <p className="empty">
+            {filtered ? "No payments match these filters." : "No payments yet."}
+          </p>
+        )}
       </section>
     </>
   );

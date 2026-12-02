@@ -890,6 +890,24 @@ main:has(.admin-layout) {
   border-color: #dfb4ae;
   color: #963c35;
 }
+/* Notice colours: green done, amber waiting on someone, blue for information. */
+.notice.success {
+  background: #eaf4ee;
+  border-color: #b5d6c2;
+  color: #2a5f42;
+}
+.notice.warning {
+  background: #fcf1e2;
+  border-color: #e8c999;
+  color: #7f4c14;
+}
+.notice.info {
+  background: #edf1f7;
+  border-color: #c4cfdf;
+  color: #22324d;
+}
+.amount-paid { color: #2a5f42; font-weight: 700; }
+.amount-due { color: #8a5216; font-weight: 700; }
 .workspace-nav {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -4471,3 +4489,19 @@ form.account-form input[aria-invalid="true"]:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .gr-next, .gr-next img, .gr-shot img, .gr-row, .gr-card .button, .gr-next .button, .gr-head .button, .gr-search .button { transition: none; transform: none !important; }
 }
+
+/* Payment state beside each booking: green in full, amber part-paid or to check, grey unpaid, blue refunded. */
+.pay-chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pay-chip small { font-weight: 500; opacity: 0.85; }
+.pay-paid { background: #e6f2ea; color: #2a5f42; }
+.pay-deposit { background: #fcf1e2; color: #7f4c14; }
+.pay-review { background: #fbecea; color: #963c35; }
+.pay-unpaid { background: #efedea; color: #57534c; }
+.pay-refunded { background: #edf1f7; color: #22324d; }

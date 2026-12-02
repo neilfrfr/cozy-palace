@@ -96,7 +96,7 @@ export function FindReservationForm() {
               <PayButton {...state.lookup} />
             </>
           )}
-          <p className="notice">
+          <p className="notice info">
             To change or cancel this booking, contact the front desk and quote{" "}
             {b.reference}.
           </p>

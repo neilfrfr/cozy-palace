@@ -135,8 +135,9 @@ vi.mock("@/lib/operations/service", () => ({
     ],
   }),
   getOperationalReservations: async () => ({
-    rows: [data.reservation],
+    rows: [{ ...data.reservation, payment_state: "deposit", paid_amount: 1000 }],
     count: 1,
+    roomTypes: [{ id: "fixture-type", name: "Deluxe" }],
   }),
   getOperationalReservation: async () => data.reservation,
 }));
