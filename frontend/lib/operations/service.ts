@@ -10,7 +10,10 @@ import {
 } from "./schema";
 import { addDays } from "@/lib/reports";
 import {
+  bookingMetrics,
   bookingsByDay,
+  buildQueues,
+  type QueueInput,
   collectedByMonth,
   movesToday,
   roomsTonight,
@@ -121,7 +124,7 @@ export async function getOverviewInsights() {
   const today = businessDate();
   const midnight = (d: string) => d + "T00:00:00+08:00";
   const sixMonths = addDays(today, -200).slice(0, 8) + "01";
-  const [rooms, stays, closures, payments, orders, made] = await Promise.all([
+  const [rooms, stays, closures, payments, orders, made, hotel] = await Promise.all([
     db.from("rooms").select("id,operational_state"),
     db
       .from("room_bookings")
@@ -147,9 +150,17 @@ export async function getOverviewInsights() {
     db
       .from("reservations")
       .select("kind,created_at")
+      .neq("status", "draft")
       .gte("created_at", midnight(addDays(today, -29))),
+    // 90 days shown plus the 90 before, for the comparison.
+    db
+      .from("reservations")
+      .select("created_at,status,total,room_bookings(check_in,check_out)")
+      .eq("kind", "hotel")
+      .neq("status", "draft")
+      .gte("created_at", midnight(addDays(today, -179))),
   ]);
-  if ([rooms, stays, closures, payments, orders, made].some((r) => r.error))
+  if ([rooms, stays, closures, payments, orders, made, hotel].some((r) => r.error))
     throw Error("The overview figures could not be loaded.");
   const stayRows = stays.data!.map((s) => {
     const r = s.reservations as { status: string } | { status: string }[];
@@ -173,6 +184,22 @@ export async function getOverviewInsights() {
     rooms: roomsTonight(today, rooms.data!, stayRows, closures.data!),
     money,
     bookings: bookingsByDay(today, 30, made.data!),
+    metrics: [30, 60, 90].map((days) =>
+      bookingMetrics(
+        today,
+        days,
+        hotel.data!.map((r) => {
+          const b = Array.isArray(r.room_bookings) ? r.room_bookings[0] : r.room_bookings;
+          return {
+            created_at: r.created_at,
+            status: r.status,
+            total: Number(r.total ?? 0),
+            check_in: b?.check_in ?? null,
+            check_out: b?.check_out ?? null,
+          };
+        }),
+      ),
+    ),
   };
 }
 
@@ -190,65 +217,107 @@ async function pendingTableBookings(
   return r.count ?? 0;
 }
 
+const booking =
+  "id,reference,guest_full_name,customer:profiles!reservations_customer_id_fkey(full_name)";
+
+/** What is waiting on someone right now, worst first within each queue, plus recent activity. */
 export async function getManagementDashboard() {
   const { db } = await requireStaff(true);
-  const names = [
-    "rooms",
-    "restaurant_tables",
-    "staff_members",
-  ] as const;
-  const [counts, pending, statuses, recent, pendingTables] = await Promise.all([
-    Promise.all(
-      names.map(async (name) => {
-        const r = await db
-          .from(name)
-          .select("id", { count: "exact", head: true });
-        if (r.error) throw Error("Management counts are unavailable.");
-        return { name, count: r.count ?? 0 };
-      }),
-    ),
-    db
-      .from("staff_members")
-      .select("id", { count: "exact", head: true })
-      .eq("state", "pending"),
-    Promise.all(
-      [
-        "pending",
-        "confirmed",
-        "checked_in",
-        "completed",
-        "cancelled",
-        "expired",
-      ].map(async (status) => {
-        const r = await db
-          .from("reservations")
-          .select("id", { count: "exact", head: true })
-          .eq("kind", "hotel")
-          .eq("status", status);
-        if (r.error) throw Error("Reservation counts are unavailable.");
-        return { status, count: r.count ?? 0 };
-      }),
-    ),
-    db
-      .from("audit_logs")
-      .select("id,actor_name,actor_role,action,record_id,occurred_at")
-      .order("occurred_at", { ascending: false })
-      .limit(6),
-    pendingTableBookings(db),
-  ]);
-  if (pending.error || recent.error)
-    throw Error("Management activity could not be loaded.");
-  const ids = (recent.data ?? []).map((r) => r.record_id);
+  const today = businessDate();
+  const [review, refunds, requests, arrivals, departures, tables, invites, recent] =
+    await Promise.all([
+      db
+        .from("payments")
+        .select(`id,amount_paid,created_at,reservations!inner(${booking})`, {
+          count: "exact",
+        })
+        .eq("status", "review")
+        .order("created_at")
+        .limit(5),
+      // Each refund comes with its payment's other refunds, to tell whether a failure was retried.
+      db
+        .from("refunds")
+        .select(
+          `id,amount,status,created_at,payments!inner(status,refunds(status,created_at),reservations(${booking}))`,
+        )
+        .in("status", ["pending", "failed"])
+        .neq("payments.status", "refunded")
+        .order("created_at")
+        .limit(20),
+      db
+        .from("reservations")
+        .select(`${booking},hold_expires_at,room_bookings(check_in)`, {
+          count: "exact",
+        })
+        .eq("kind", "hotel")
+        .eq("status", "pending")
+        .order("hold_expires_at", { ascending: true, nullsFirst: false })
+        .limit(5),
+      db
+        .from("room_bookings")
+        .select(`check_in,rooms(room_number),reservations!inner(status,${booking})`, {
+          count: "exact",
+        })
+        .eq("check_in", today)
+        .in("reservations.status", ["pending", "confirmed"])
+        .limit(5),
+      db
+        .from("room_bookings")
+        .select(`check_out,rooms(room_number),reservations!inner(status,${booking})`, {
+          count: "exact",
+        })
+        .lte("check_out", today)
+        .eq("reservations.status", "checked_in")
+        .order("check_out")
+        .limit(5),
+      db
+        .from("reservations")
+        .select(`${booking},table_bookings!inner(start_at)`, { count: "exact" })
+        .eq("kind", "dining")
+        .eq("status", "pending")
+        .gte("table_bookings.start_at", today + "T00:00:00+08:00")
+        .limit(5),
+      db
+        .from("staff_members")
+        .select("id,full_name,job_title,created_at", { count: "exact" })
+        .eq("state", "pending")
+        .order("created_at")
+        .limit(5),
+      db
+        .from("audit_logs")
+        .select("id,actor_id,actor_name,actor_role,action,record_id,occurred_at")
+        .order("occurred_at", { ascending: false })
+        .limit(8),
+    ]);
+  if (
+    [review, refunds, requests, arrivals, departures, tables, invites, recent].some(
+      (r) => r.error,
+    )
+  )
+    throw Error("The dashboard could not be loaded.");
+  const queues = buildQueues(today, Date.now(), {
+    review: review.data!,
+    reviewCount: review.count ?? 0,
+    refunds: refunds.data!,
+    requests: requests.data!,
+    requestCount: requests.count ?? 0,
+    arrivals: arrivals.data!,
+    arrivalCount: arrivals.count ?? 0,
+    departures: departures.data!,
+    departureCount: departures.count ?? 0,
+    tables: tables.data!,
+    tableCount: tables.count ?? 0,
+    invites: invites.data!,
+    inviteCount: invites.count ?? 0,
+  } as QueueInput);
+  const ids = recent.data!.map((r) => r.record_id);
   const refs = ids.length
     ? await db.from("reservations").select("id,reference").in("id", ids)
     : { data: [], error: null };
   if (refs.error) throw Error("Activity references could not be loaded.");
   return {
-    counts,
-    pendingStaff: pending.count ?? 0,
-    pendingTables,
-    statuses,
-    recent: (recent.data ?? []).map((r) => ({
+    queues,
+    recent: recent.data!.map((r) => ({
       ...r,
       reference:
         refs.data?.find((v) => v.id === r.record_id)?.reference ?? null,

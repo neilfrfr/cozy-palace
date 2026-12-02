@@ -96,6 +96,22 @@ export const activityTypes = {
   },
 } as const;
 export type ActivityType = keyof typeof activityTypes;
+/** The action type a stored action belongs to, or null for one no type lists. */
+export function activityKind(action: string): ActivityType | null {
+  return (
+    (Object.keys(activityTypes) as ActivityType[]).find((k) =>
+      (activityTypes[k].actions as readonly string[]).includes(action),
+    ) ?? null
+  );
+}
+/** Whether an action ended something (red), finished it well (green), or neither. */
+export function activityOutcome(action: string): "loss" | "done" | null {
+  if (/cancel|delete|fail|expired|deactivated|archived|closed/.test(action))
+    return "loss";
+  if (/paid|verified|succeeded|completed|confirmed|checked_in|settled|activated|seated/.test(action))
+    return "done";
+  return null;
+}
 export type ActivityFilter = {
   page: number;
   employee?: string;
@@ -160,10 +176,8 @@ export function shiftOf(rows: LogRow[]) {
     .reverse();
   const counts = new Map<string, number>();
   for (const r of actions) {
-    const label =
-      Object.values(activityTypes).find((t) =>
-        (t.actions as readonly string[]).includes(r.action),
-      )?.label ?? "Other";
+    const kind = activityKind(r.action);
+    const label = kind ? activityTypes[kind].label : "Other";
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return {
