@@ -43,8 +43,19 @@ function Controls({ row, staff }: { row: TableBooking; staff: boolean }) {
           aria-label={`Change status of ${row.reference}`}
           value=""
           disabled={pending}
-          onChange={(e) => {
+          onChange={async (e) => {
             const status = e.target.value as (typeof tableStatuses)[number];
+            if (
+              status === "cancelled" &&
+              !(await ask({
+                title: `Cancel table booking ${row.reference}?`,
+                message: "The table is released and the booking is closed. This cannot be undone.",
+                confirmLabel: "Cancel booking",
+                cancelLabel: "Go back",
+                danger: true,
+              }))
+            )
+              return;
             run(() =>
               setTableBookingStatusAction({
                 id: row.id,

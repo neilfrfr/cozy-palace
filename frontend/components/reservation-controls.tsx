@@ -43,7 +43,7 @@ export function ReservationControls({
       return;
     if (
       kind === "cancelled" &&
-      !staff &&
+      !(staff && isPaid(r)) &&
       !(await ask({
         title: "Cancel this booking?",
         message: isPaid(r)
@@ -78,6 +78,17 @@ export function ReservationControls({
         confirmLabel: "Complete anyway",
         cancelLabel: "Go back",
         danger: true,
+      }))
+    )
+      return;
+    if (
+      kind === "completed" &&
+      !unpaidCharges &&
+      !(await ask({
+        title: "Complete this stay?",
+        message: "The guest is checked out and the booking is closed. This cannot be undone.",
+        confirmLabel: "Complete stay",
+        cancelLabel: "Go back",
       }))
     )
       return;

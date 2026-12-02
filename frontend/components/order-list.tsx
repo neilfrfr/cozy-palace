@@ -3,6 +3,7 @@ import {
   transitionOrderAction,
 } from "@/app/actions/orders";
 import { PayToggle } from "@/components/pay-toggle";
+import { ConfirmButton } from "@/components/confirm-button";
 import { bookedAt, formatLabel } from "@/lib/format";
 import { Fragment } from "react";
 import { paymentMethods, peso, type Order } from "@/lib/orders";
@@ -107,13 +108,19 @@ export function OrderList({
                             value={o.version}
                           />
                           <input type="hidden" name="status" value={s} />
-                          <button
-                            className={
-                              s === "completed" ? "button" : "button secondary"
-                            }
-                          >
-                            {s === "completed" ? "Complete" : "Cancel"}
-                          </button>
+                          {s === "completed" ? (
+                            <button className="button">Complete</button>
+                          ) : (
+                            <ConfirmButton
+                              className="button secondary"
+                              title={`Cancel order ${o.reference}?`}
+                              message="The order is closed without charge. This cannot be undone."
+                              confirmLabel="Cancel order"
+                              danger
+                            >
+                              Cancel
+                            </ConfirmButton>
+                          )}
                         </form>
                       ))}
                     </div>}
