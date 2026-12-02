@@ -16,6 +16,8 @@ test("normalizeReference reads R-/T- bookings and numbered orders, and keeps old
   expect(normalizeReference(" #R-0042 ")).toBe("R-42");
   expect(normalizeReference("r-2026-12-03-0018")).toBe("R-20261203-18");
   expect(normalizeReference("R-20261203-18")).toBe("R-20261203-18");
+  expect(normalizeReference(" 20261203-0018 ")).toBe("R-20261203-18");
+  expect(normalizeReference("20261203")).toBe("20261203");
   expect(normalizeReference("t 7")).toBe("T-7");
   expect(normalizeReference("cp-819c8bcd0f05")).toBe("CP-819C8BCD0F05");
   expect(normalizeReference("OR-ABC")).toBe("OR-ABC");

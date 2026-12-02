@@ -164,3 +164,12 @@ it("admins tailor sections and item order", async () => {
   // The section gets its old name back for any test that runs after this one.
   await as(admin, "select save_menu_section($1,'Drinks','')", [drinks.id]);
 });
+it("staff can attach an order with the older R-N or the bare booking number", async () => {
+  const { r } = (
+    await as(owner, "select create_reservation($1,$2::date,$3::date,2,$4) as r", [room, day(90), day(91), key()])
+  ).rows[0] as { r: { id: string; reference: string } };
+  const n = r.reference.split("-")[2];
+  for (const typed of [`R-${n}`, n])
+    expect((await order(staff, [["Premium Wine", 1]], typed)).customer_id).toBe(owner);
+  await expect(order(staff, [["Premium Wine", 1]], `R-20200101-${n}`)).rejects.toThrow("NOT_FOUND");
+});
