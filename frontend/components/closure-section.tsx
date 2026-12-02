@@ -1,6 +1,7 @@
 import { addClosureAction, removeClosureAction } from "@/app/actions/inventory";
 import type { Closure } from "@/lib/inventory/service";
 import { DatePicker } from "@/components/date-picker";
+import { ConfirmButton } from "@/components/confirm-button";
 
 const day = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString("en-PH", {
@@ -59,7 +60,14 @@ export function ClosureSection({
               <form action={removeClosureAction}>
                 <input type="hidden" name="page" value={page} />
                 <input type="hidden" name="id" value={c.id} />
-                <button className="button secondary">Reopen</button>
+                <ConfirmButton
+                  className="button secondary"
+                  title={`Reopen ${label.get((c.room_id ?? c.table_id)!) ?? "this closure"}?`}
+                  message={`Guests can book it again for ${day(c.starts_on)} to ${day(c.ends_on)}.`}
+                  confirmLabel="Reopen"
+                >
+                  Reopen
+                </ConfirmButton>
               </form>
             </li>
           ))}

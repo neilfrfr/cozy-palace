@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { ConfirmButton } from "@/components/confirm-button";
 import { useRef, useState, type ChangeEvent } from "react";
 import { removeSitePhotoAction, uploadSitePhotoAction } from "@/app/admin/website/actions";
 import { PhotoCropDialog } from "@/components/photo-crop-dialog";
@@ -29,6 +30,6 @@ export function PhotoThumbnailUpload({ name, photoKey, src, returnTo = "/admin/w
       <button type="button" className="photo-thumbnail-trigger" onClick={() => input.current?.click()} aria-label={`Change photo for ${name}`}><Image src={src} alt={name} fill sizes="(max-width: 760px) 100vw, 240px" /><span>Change photo</span></button>
       {pending && <PhotoCropDialog file={pending} aspect={cropAspect(photoKey)} onDone={upload} />}
     </form>
-    {canRemove ? <form action={removeSitePhotoAction}><input type="hidden" name="key" value={photoKey} /><input type="hidden" name="returnTo" value={returnTo} /><button className="button secondary remove-photo-button">Remove photo</button></form> : <button className="button secondary remove-photo-button" type="button" disabled title="There is no custom photo to remove">Remove photo</button>}
+    {canRemove ? <form action={removeSitePhotoAction}><input type="hidden" name="key" value={photoKey} /><input type="hidden" name="returnTo" value={returnTo} /><ConfirmButton className="button secondary remove-photo-button" title="Remove this photo?" message="The page goes back to its default photo. To use this one again, upload it again." confirmLabel="Remove photo" danger>Remove photo</ConfirmButton></form> : <button className="button secondary remove-photo-button" type="button" disabled title="There is no custom photo to remove">Remove photo</button>}
   </div>;
 }

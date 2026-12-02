@@ -20,6 +20,7 @@ import { settleRoomBillAction } from "@/app/actions/orders";
 import { recordDeskPaymentAction } from "@/app/actions/payments";
 import { paidAndBalance } from "@/lib/reservations/normalize";
 import { methodLabel, OrderList } from "@/components/order-list";
+import { ConfirmButton } from "@/components/confirm-button";
 export const dynamic = "force-dynamic";
 export default async function OperationalDetail({
   params,
@@ -131,9 +132,13 @@ export default async function OperationalDetail({
                 Reference (optional)
                 <input name="reference" maxLength={100} />
               </label>
-              <button className="button">
+              <ConfirmButton
+                title={`Mark ${peso(bill.unpaid)} room bill paid?`}
+                message="Only do this once the guest has paid. Their room charges are then recorded as settled."
+                confirmLabel="Mark paid"
+              >
                 Mark room bill paid ({peso(bill.unpaid)})
-              </button>
+              </ConfirmButton>
             </form>
           )}
         </section>
@@ -182,7 +187,13 @@ export default async function OperationalDetail({
                 Reference (optional)
                 <input name="reference" maxLength={100} />
               </label>
-              <button className="button">Record payment</button>
+              <ConfirmButton
+                title="Record a {amount} payment?"
+                message={`Only record money you have taken for ${r.reference}. It counts toward the booking right away.`}
+                confirmLabel="Record payment"
+              >
+                Record payment
+              </ConfirmButton>
             </form>
           )}
           <p className="subtle">

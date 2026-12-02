@@ -1,5 +1,5 @@
 "use client";
-import { useConfirm } from "@/components/confirm-dialog";
+import { ConfirmButton } from "@/components/confirm-button";
 
 type DeleteAction = (formData: FormData) => void | Promise<void>;
 
@@ -14,25 +14,17 @@ export function ConfirmDeleteButton({
   message: string;
   label?: string;
 }) {
-  const [ask, dialog] = useConfirm();
   return (
-    <>
-      <button
-        className="button secondary"
-        formAction={action}
-        formNoValidate
-        onClick={async (event) => {
-          event.preventDefault();
-          const button = event.currentTarget;
-          if (
-            await ask({ title, message, confirmLabel: label, danger: true })
-          )
-            button.form?.requestSubmit(button);
-        }}
-      >
-        {label}
-      </button>
-      {dialog}
-    </>
+    <ConfirmButton
+      className="button secondary"
+      formAction={action}
+      formNoValidate
+      title={title}
+      message={message}
+      confirmLabel={label}
+      danger
+    >
+      {label}
+    </ConfirmButton>
   );
 }

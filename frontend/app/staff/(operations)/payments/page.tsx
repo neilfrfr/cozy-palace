@@ -9,7 +9,7 @@ import {
 } from "@/lib/payments/ledger";
 import { refundAction, verifyPaymentAction } from "@/app/actions/payments";
 import { methodLabel } from "@/components/order-list";
-import { RefundButton } from "@/components/refund-button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { bookedAt, formatLabel } from "@/lib/format";
 import { peso } from "@/lib/orders";
 import { RefundExpansion } from "@/components/refund-expansion";
@@ -111,7 +111,14 @@ function PaymentTable({
                 {verifiable(p) && (
                   <form action={verifyPaymentAction} className="inline-form">
                     <input type="hidden" name="id" value={p.id} />
-                    <button className="button secondary">Accept payment</button>
+                    <ConfirmButton
+                      className="button secondary"
+                      title={`Accept ${peso(Number(p.amount_paid))} for ${p.reservations.reference}?`}
+                      message="Only accept it once the money has arrived. The payment then counts toward the booking."
+                      confirmLabel="Accept payment"
+                    >
+                      Accept payment
+                    </ConfirmButton>
                   </form>
                 )}
               </td>
@@ -159,7 +166,15 @@ function PaymentTable({
                               defaultValue={remainingRefundable(p)}
                             />
                           </label>
-                          <RefundButton />
+                          <ConfirmButton
+                            title={`Refund {amount} to the guest?`}
+                            message={`Xendit sends {amount} back for ${p.reservations.reference}. Once sent, a refund cannot be cancelled.`}
+                            confirmLabel="Send refund"
+                            danger
+                            pendingLabel="Sending to Xendit…"
+                          >
+                            Refund via Xendit
+                          </ConfirmButton>
                         </form>
                       )
                     )}
