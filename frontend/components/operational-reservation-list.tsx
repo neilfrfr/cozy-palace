@@ -80,7 +80,6 @@ export function OperationalReservationList({
                     {paymentLabels[r.payment_state]}
                     {r.payment_state === "deposit" && (
                       <small>
-                        {" "}
                         ₱{Number(r.paid_amount).toLocaleString("en-PH")} of ₱
                         {Number(r.total).toLocaleString("en-PH")}
                       </small>

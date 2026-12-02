@@ -4495,15 +4495,17 @@ form.account-form input[aria-invalid="true"]:focus-visible {
   display: inline-block;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
-.pay-chip small { font-weight: 500; opacity: 0.85; }
+.pay-chip small { display: block; opacity: 0.85; font-variant-numeric: tabular-nums; }
 .pay-paid { background: #e6f2ea; color: #2a5f42; }
 .pay-deposit { background: #fcf1e2; color: #7f4c14; }
-.pay-review { background: #fbecea; color: #963c35; }
+/* Outlined, so "needs you" doesn't read like the red "Cancelled" status above it. */
+.pay-review { background: #fff; color: #963c35; box-shadow: inset 0 0 0 1px #963c35; }
 .pay-unpaid { background: #efedea; color: #57534c; }
 .pay-refunded { background: #edf1f7; color: #22324d; }
+/* Something in the table layout resets span padding; restate it here (seen in the browser). */
 .operations-table .pay-chip { display: table; margin-top: 6px; padding: 3px 9px; border-radius: 999px; }
-.pay-chip small { display: block; }
