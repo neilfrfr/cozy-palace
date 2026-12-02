@@ -171,7 +171,7 @@ export const orderSchema = z
       )
       .min(1)
       .max(30),
-    reservation: z.string().trim().max(20).transform(normalizeReference),
+    reservation: z.string().trim().max(32).transform(normalizeReference),
     room: z.string().trim().max(10).default(""),
     note: z.string().trim().max(200),
     key: z.uuid(),

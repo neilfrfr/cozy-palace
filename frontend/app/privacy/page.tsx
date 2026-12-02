@@ -29,7 +29,7 @@ export default function Privacy() {
       <h2>Your choices</h2>
       <p>
         You can ask to see, correct or delete your details. Use{" "}
-        <Link href="/contact">Contact</Link> and quote your booking reference
+        <Link href="/contact">Contact</Link> and provide your Booking Number
         if you have one.
       </p>
     </div>

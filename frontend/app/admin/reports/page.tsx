@@ -307,7 +307,7 @@ export default async function Reports({
             <tr>
               <th>When</th>
               <th>Type</th>
-              <th>Booking number</th>
+              <th>Booking Number</th>
               <th>Amount</th>
               <th>Method</th>
               <th>Status</th>

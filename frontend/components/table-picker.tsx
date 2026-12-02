@@ -218,13 +218,13 @@ export function TablePicker({
       setMessage({
         ok: true,
         text: walkIn ? (
-          `Table ${selected.table_number} booked for ${input.guestFullName} at ${slotLabel(time)}. Reference ${result.data.reference}.`
+          `Table ${selected.table_number} booked for ${input.guestFullName} at ${slotLabel(time)}. Booking Number ${result.data.reference}.`
         ) : visitor ? (
-          `Table ${selected.table_number} requested for ${date} at ${slotLabel(time)} (reference ${result.data.reference}). We have emailed the details to ${input.guestEmail}. It's held for you until our staff confirm it. To change or cancel, contact us and quote the reference.`
+          `Table ${selected.table_number} requested for ${date} at ${slotLabel(time)} (Booking Number ${result.data.reference}). We have emailed the details to ${input.guestEmail}. It's held for you until our staff confirm it. To change or cancel, contact us and quote the Booking Number.`
         ) : (
           <>
             Table {selected.table_number} requested for {date} at {slotLabel(time)}{" "}
-            (reference {result.data.reference}). It&apos;s held for you until
+            (Booking Number {result.data.reference}). It&apos;s held for you until
             our staff confirm it. Track it in{" "}
             <Link href="/reservations">My Reservations</Link>.
           </>
