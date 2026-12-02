@@ -1,6 +1,7 @@
 import "server-only";
 import { requireCustomer, requireStaff } from "@/lib/auth/authorize";
 import type { TableBooking } from "@/lib/dining";
+import { referenceSearch } from "@/lib/format";
 
 const columns =
   "id,reference,status,guests,version,created_at,booking_source,guest_full_name,guest_phone,table_bookings!inner(start_at,end_at,restaurant_tables(table_number))";
@@ -16,7 +17,7 @@ export async function getMyTableBookings(
     .eq("customer_id", userId)
     .order("created_at", { ascending: false })
     .limit(50);
-  if (reference) query = query.ilike("reference", `%${reference}%`);
+  if (reference) query = query.or(referenceSearch(reference));
   const { data, error } = await query;
   if (error)
     throw new Error("Table bookings could not be loaded. Please try again.");

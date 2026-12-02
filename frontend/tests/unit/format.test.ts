@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatLabel, normalizeReference } from "@/lib/format";
+import { formatLabel, normalizeReference, referenceSearch } from "@/lib/format";
 
 test("formatLabel turns stored values into display labels", () => {
   expect(formatLabel("checked_in")).toBe("Checked in");
@@ -22,4 +22,15 @@ test("normalizeReference reads R-/T- bookings and numbered orders, and keeps old
   expect(normalizeReference("cp-819c8bcd0f05")).toBe("CP-819C8BCD0F05");
   expect(normalizeReference("OR-ABC")).toBe("OR-ABC");
   expect(normalizeReference("")).toBe("");
+});
+
+test("referenceSearch: short numbers find that booking, longer text matches part of the number", () => {
+  const one = "reference.eq.R-70,reference.eq.T-70,reference.like.R-________-70";
+  expect(referenceSearch("R-70")).toBe(one);
+  expect(referenceSearch("070")).toBe(one);
+  expect(referenceSearch("t70")).toBe(one);
+  expect(referenceSearch("1125-70")).toBe("reference.ilike.*1125-70*");
+  expect(referenceSearch("20261125")).toBe("reference.ilike.*20261125*");
+  expect(referenceSearch("r-2026-11-25-070")).toBe("reference.ilike.*R-20261125-70*");
+  expect(referenceSearch("a,b)*")).toBe("reference.ilike.*AB*");
 });

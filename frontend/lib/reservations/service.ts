@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireCustomer, requireStaff } from "@/lib/auth/authorize";
 import type { Room, Reservation } from "./types";
+import { referenceSearch } from "@/lib/format";
 import {
   addDays,
   bookedNights,
@@ -117,7 +118,7 @@ export async function getReservations(
     .order("created_at", { ascending: false })
     .limit(50);
   if (!staff) query = query.eq("customer_id", userId);
-  if (reference) query = query.ilike("reference", `%${reference}%`);
+  if (reference) query = query.or(referenceSearch(reference));
   const { data, error } = await query;
   if (error)
     throw new Error("Reservations could not be loaded. Please try again.");
