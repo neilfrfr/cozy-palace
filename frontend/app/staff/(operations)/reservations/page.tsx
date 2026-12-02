@@ -52,7 +52,7 @@ export default async function OperationsQueue({
             name="q"
             defaultValue={filter.q}
             maxLength={100}
-            placeholder="Booking number, guest, email, phone or room"
+            placeholder="Booking Number, guest, email, phone or room"
           />
         </label>
         <DatePicker

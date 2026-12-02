@@ -145,7 +145,7 @@ export function OrderList({
                       </select>
                     </label>
                     <label>
-                      Reference (optional)
+                      Payment Reference (optional)
                       <input name="reference" maxLength={100} />
                     </label>
                     <button className="button">Confirm payment</button>

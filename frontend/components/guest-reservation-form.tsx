@@ -347,7 +347,7 @@ export function GuestReservationForm({
           </dl>
           <p>
             {visitor
-              ? `Booking holds the room until your check-in day while our staff confirm it. ${payOnline ? "You can pay online once it is booked, or pay at the hotel." : "Payment is arranged with the hotel."} To change or cancel, contact the front desk with your booking reference.`
+              ? `Booking holds the room until your check-in day while our staff confirm it. ${payOnline ? "You can pay online once it is booked, or pay at the hotel." : "Payment is arranged with the hotel."} To change or cancel, contact the front desk with your Booking Number.`
               : "Confirmation reserves the room for this guest. It does not record a payment."}
           </p>
           {visitor && (

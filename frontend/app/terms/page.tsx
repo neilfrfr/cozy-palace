@@ -19,8 +19,7 @@ export default function Terms() {
       <h2>Payment</h2>
       <p>
         Your booking summary identifies whether payment is collected online or
-        is due at the hotel. Keep your reservation ID and payment receipt for
-        reference.
+        is due at the hotel. Keep your Booking Number and payment receipt for your records.
       </p>
       <h2>Changes and cancellations</h2>
       <p>

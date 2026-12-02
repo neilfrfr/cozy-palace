@@ -42,7 +42,7 @@ export default async function Orders({
           <h1>Orders</h1>
           <p>
             Record food and drink orders. Prices come from the menu. Add a
-            booking reference to save the order to that guest&apos;s account, or
+            Booking Number to save the order to that guest&apos;s account, or
             a room number to charge it to the room bill of the guest checked in
             there. Leave both blank for walk-ins.
           </p>

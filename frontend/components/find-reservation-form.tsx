@@ -30,12 +30,12 @@ export function FindReservationForm() {
             />
           </label>
           <label className="full">
-            Booking number
+            Booking Number
             <input
               name="reference"
               required
-              maxLength={20}
-              placeholder="e.g. R-1042"
+              maxLength={32}
+              placeholder="e.g. R-20261203-1042"
             />
           </label>
         </div>

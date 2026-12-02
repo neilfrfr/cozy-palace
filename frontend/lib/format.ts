@@ -18,11 +18,13 @@ export function sourceLabel(source?: string): string {
       : "Customer online";
 }
 /**
- * Booking and order references as typed: room bookings are R-42, table bookings T-42, orders plain numbers.
- * "r 0042" and "#R42" read as "R-42", "#0042" as "42"; older CP-/OR- codes pass through.
+ * Booking numbers include dated room codes (R-YYYYMMDD-N) and legacy R-N codes;
+ * table bookings remain T-N and orders use plain numbers. Older CP-/OR- codes pass through.
  */
 export function normalizeReference(input: string): string {
   const ref = input.trim().toUpperCase();
-  const m = /^#?([RT])?[\s-]*#?0*(\d+)$/.exec(ref);
-  return m ? (m[1] ? m[1] + "-" : "") + m[2] : ref;
+  const dated = /^#?R[\s-]*(\d{4})[\s-]?(\d{2})[\s-]?(\d{2})[\s-]+#?0*(\d+)$/.exec(ref);
+  if (dated) return `R-${dated[1]}${dated[2]}${dated[3]}-${dated[4]}`;
+  const legacy = /^#?([RT])?[\s-]*#?0*(\d+)$/.exec(ref);
+  return legacy ? (legacy[1] ? legacy[1] + "-" : "") + legacy[2] : ref;
 }

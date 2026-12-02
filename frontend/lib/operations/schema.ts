@@ -97,6 +97,6 @@ export const lookupSchema = z
   .object({
     first: z.string().trim().min(1).max(50),
     last: z.string().trim().min(1).max(50),
-    reference: z.string().trim().min(1).max(20).transform(normalizeReference),
+    reference: z.string().trim().min(1).max(32).transform(normalizeReference),
   })
   .strict();

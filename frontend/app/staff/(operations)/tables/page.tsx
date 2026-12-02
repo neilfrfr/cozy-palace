@@ -52,7 +52,7 @@ export default async function TableService({
             name="q"
             defaultValue={f.q}
             maxLength={100}
-            placeholder="Booking number, guest, phone or table"
+            placeholder="Booking Number, guest, phone or table"
           />
         </label>
         <DatePicker name="date" label="Seating date" defaultValue={date} />

@@ -91,7 +91,7 @@ export function OrderPos({
           <strong>{peso(total)}</strong>
         </p>
         <label>
-          Booking number (optional)
+          Booking Number (optional)
           <input name="reservation" maxLength={20} placeholder="e.g. 1042" />
         </label>
         <label>

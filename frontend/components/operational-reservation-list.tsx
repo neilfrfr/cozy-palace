@@ -36,7 +36,7 @@ export function OperationalReservationList({
         </caption>
         <thead>
           <tr>
-            <th>Booking number</th>
+            <th>Booking Number</th>
             <th>Stay</th>
             <th>Room</th>
             <th>Booked on</th>

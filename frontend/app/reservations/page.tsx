@@ -16,7 +16,7 @@ export default async function Reservations({
   // Letters, digits and dashes only, so the text can't act as a LIKE wildcard.
   const q = (typeof p.q === "string" ? p.q : "")
     .replace(/[^A-Za-z0-9-]/g, "")
-    .slice(0, 20);
+    .slice(0, 32);
   const [rows, tableRows, content] = await Promise.all([
     getReservations(false, q),
     getMyTableBookings(q),
@@ -44,7 +44,7 @@ export default async function Reservations({
         <label>
           <span className="hidden-label">Search my bookings</span>
           <Search size={18} aria-hidden="true" />
-          <input name="q" defaultValue={q} maxLength={20} placeholder="Booking number, e.g. R-41" />
+          <input name="q" defaultValue={q} maxLength={32} placeholder="Booking Number, e.g. R-20261203-41" />
         </label>
         <button className="button secondary">Find booking</button>
         {q && (

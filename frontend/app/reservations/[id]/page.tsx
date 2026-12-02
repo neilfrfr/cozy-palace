@@ -40,7 +40,7 @@ export default async function Details({
   return (
     <>
       <WorkspaceNav />
-      <h1 className="details-title">Reservation {r.reference}</h1>
+      <h1 className="details-title">Booking Number: {r.reference}</h1>
       <span className={"status " + r.status}>{formatLabel(r.status)}</span>
       <dl className="details">
         <div>
