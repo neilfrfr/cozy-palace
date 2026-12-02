@@ -1,6 +1,7 @@
 -- One rule for a typed booking number, shared by guest lookup, staff orders/room charges and the staff list:
 -- the full number, an older R-42, a bare 42, or the dated number without its R-. Room and table bookings share
 -- one number sequence, so the number alone finds one booking; a typed date must match the stored one.
+-- Customer /reservations search mirrors this in frontend/lib/format.ts referenceSearch.
 create function private.reference_matches(p_stored text,p_typed text) returns boolean language sql immutable set search_path='' as $$
  select p_stored=upper(btrim(p_typed)) or coalesce(
   -- t.m[1] is the optional date, t.m[2] the number without leading zeros: digits only, so safe inside a pattern.
