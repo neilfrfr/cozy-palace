@@ -32,6 +32,8 @@ export default async function Details({
   if (!r) notFound();
   const allocation = r.room_bookings[0];
   const money = paidAndBalance(r);
+  // A cancelled booking's payment stays "paid" until its refund lands; don't tell the guest they paid or owe.
+  const paidLive = isPaid(r) && !["cancelled", "expired"].includes(r.status);
   const rooms = ["draft", "pending", "confirmed"].includes(r.status)
     ? await getRooms()
     : [];
@@ -61,7 +63,7 @@ export default async function Details({
           <dt>Total in PHP</dt>
           <dd>₱{Number(r.total).toLocaleString("en-PH")}</dd>
         </div>
-        {isPaid(r) && (
+        {paidLive && (
           <>
             <div>
               <dt>Paid so far</dt>
@@ -92,7 +94,7 @@ export default async function Details({
           We hold the room for you until your check-in day.
         </div>
       )}
-      {isPaid(r) && (
+      {paidLive && (
         <div className={"notice " + (money.balance > 0 ? "warning" : "success")}>
           {money.balance > 0
             ? `Deposit of ₱${money.paid.toLocaleString("en-PH")} received. Balance due at the hotel: ₱${money.balance.toLocaleString("en-PH")}.`

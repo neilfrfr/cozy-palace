@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeReference } from "@/lib/format";
+import { addDays } from "@/lib/reservations/availability";
 
 export type MenuSection = {
   id: string;
@@ -105,10 +106,9 @@ export async function getOrders(
   if (f.payment === "paid") query = query.not("paid_at", "is", null);
   if (f.payment === "unpaid") query = query.is("paid_at", null).is("room_id", null);
   if (f.payment === "room") query = query.is("paid_at", null).not("room_id", "is", null);
-  if (f.date) {
-    const next = new Date(Date.parse(f.date + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
-    query = query.gte("created_at", f.date + "T00:00:00+08:00").lt("created_at", next + "T00:00:00+08:00");
-  }
+  if (f.date)
+    query = query.gte("created_at", f.date + "T00:00:00+08:00").lt("created_at", addDays(f.date, 1) + "T00:00:00+08:00");
+  // shortcut: text search runs over the newest `limit` orders only; the page says so. Move it into SQL if staff need older orders without a date.
   const { data } = await query;
   const rows = (data ?? []) as unknown as Order[];
   return f.q ? rows.filter((o) => orderMatches(o, f.q)) : rows;

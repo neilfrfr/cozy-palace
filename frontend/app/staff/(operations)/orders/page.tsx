@@ -120,7 +120,11 @@ export default async function Orders({
           )}
         </form>
         {filtered && !orders.length ? (
-          <p className="empty">No orders match these filters.</p>
+          <p className="empty">
+            {f.q && !f.date
+              ? "No match among the newest 200 orders. Pick a date to search further back."
+              : "No orders match these filters."}
+          </p>
         ) : (
           <OrderList rows={orders} staff />
         )}

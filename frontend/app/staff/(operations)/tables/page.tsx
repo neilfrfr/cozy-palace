@@ -55,7 +55,7 @@ export default async function TableService({
             placeholder="Booking number, guest, phone or table"
           />
         </label>
-        <DatePicker name="date" label="Seating date" defaultValue={date ?? today} />
+        <DatePicker name="date" label="Seating date" defaultValue={date} />
         <label>
           Time
           <select name="slot" defaultValue={f.slot ?? ""}>

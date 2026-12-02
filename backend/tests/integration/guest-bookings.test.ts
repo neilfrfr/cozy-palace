@@ -259,6 +259,11 @@ it("operational search filters by arrival range, room type and payment state", a
   const type = (await db.query<{ id: string }>("select room_type_id id from rooms where id=$1", [room])).rows[0].id;
   expect((await q(["2027-11-01", "2027-11-30", type, null])).count).toBe(2);
   expect((await q(["2027-11-01", "2027-11-30", "f0000000-0000-4000-8000-000000000000", null])).count).toBe(0);
+  // Half refunded after cancelling: the payment stays 'paid' but the booking reads as refunded.
+  const pay = (await db.query<{ id: string }>("select id from payments where reservation_id=$1", [a.r.id])).rows[0].id;
+  await db.query("update reservations set status='cancelled' where id=$1", [a.r.id]);
+  await db.query("insert into refunds(payment_id,amount,status,created_by) select id,amount_paid/2,'succeeded',$2 from payments where id=$1", [pay, admin]);
+  expect((await q(["2027-11-01", "2027-11-10", null, "refunded"])).rows.map((r) => r.guest_full_name)).toEqual(["Range Paid"]);
   await expect(q(["2027-11-10", "2027-11-01", null, null])).rejects.toThrow("INVALID_INPUT");
   await expect(q([null, null, null, "free"])).rejects.toThrow("INVALID_INPUT");
 });

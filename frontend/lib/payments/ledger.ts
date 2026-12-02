@@ -1,5 +1,7 @@
 import "server-only";
+import { z } from "zod";
 import { requireStaff } from "@/lib/auth/authorize";
+import { addDays } from "@/lib/reservations/availability";
 
 export type LedgerPayment = {
   id: string;
@@ -79,7 +81,7 @@ export function parsePaymentFilter(
   const text = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : "");
   const pick = <T extends readonly string[]>(list: T, v: string) =>
     (list as readonly string[]).includes(v) ? (v as T[number]) : undefined;
-  const day = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined);
+  const day = (v: string) => z.iso.date().safeParse(v).data;
   return {
     q: text("q").trim().slice(0, 100),
     status: pick(paymentStatuses, text("status")),
@@ -89,8 +91,6 @@ export function parsePaymentFilter(
   };
 }
 const manilaMidnight = (d: string) => d + "T00:00:00+08:00";
-const nextDay = (d: string) =>
-  new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
 
 /** True when the payment's booking number or guest contains `q`, ignoring case. */
 export const matchesSearch = (p: LedgerPayment, q: string) => {
@@ -106,7 +106,7 @@ export async function getLedger(f: PaymentFilter = { q: "" }) {
   if (f.method) all = f.method === "xendit" ? all.is("method", null) : all.eq("method", f.method);
   // Dates are Manila days, on when the payment was made (or started, if still open).
   if (f.from) all = all.gte("created_at", manilaMidnight(f.from));
-  if (f.to) all = all.lt("created_at", manilaMidnight(nextDay(f.to)));
+  if (f.to) all = all.lt("created_at", manilaMidnight(addDays(f.to, 1)));
   const [found, due] = await Promise.all([
     // shortcut: newest 200 matching only, and the search runs on those; add paging when the hotel takes more than that between reviews.
     all.order("created_at", { ascending: false }).limit(200),

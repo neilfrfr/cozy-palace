@@ -19,14 +19,16 @@ begin
  select r.*,c.full_name customer_name,a.full_name creator_name,b.room_id,b.check_in,b.check_out,b.rate_at_booking,rm.room_number,t.name room_type_name,
   m.paid_amount,
   -- One state per booking: money waiting on staff first, then how much of the total is in.
+  -- A part-refunded payment stays 'paid', so any succeeded refund on a dead booking counts as refunded.
   case when m.in_review then 'review'
+   when m.refunded and r.status in('cancelled','expired') then 'refunded'
    when m.paid_amount>0 and m.paid_amount>=r.total then 'paid'
    when m.paid_amount>0 then 'deposit'
    when m.refunded then 'refunded'
    else 'unpaid' end payment_state
  from public.reservations r join public.room_bookings b on b.reservation_id=r.id join public.rooms rm on rm.id=b.room_id join public.room_types t on t.id=rm.room_type_id left join public.profiles c on c.id=r.customer_id left join public.profiles a on a.id=r.created_by
  cross join lateral (select coalesce(sum(p.amount_paid) filter (where p.status='paid'),0) paid_amount,
-  coalesce(bool_or(p.status='review'),false) in_review,coalesce(bool_or(p.status='refunded'),false) refunded
+  coalesce(bool_or(p.status='review'),false) in_review,coalesce(bool_or(p.status='refunded' or exists(select 1 from public.refunds f where f.payment_id=p.id and f.status='succeeded')),false) refunded
   from public.payments p where p.reservation_id=r.id) m
  where r.kind='hotel' and r.status<>'draft' and (p_status is null or r.status=p_status) and (p_source is null or r.booking_source=p_source)
  and (p_room_type is null or rm.room_type_id=p_room_type)
