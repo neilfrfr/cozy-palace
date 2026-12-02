@@ -105,26 +105,32 @@ vi.mock("@/lib/operations/service", () => ({
       rooms: i % 4,
       tables: (i * 3) % 7,
     })),
+    metrics: [30, 60, 90].map((days) => ({
+      days,
+      made: days / 3,
+      value: days * 1500,
+      cancelRate: 0.1,
+      leadDays: 9,
+      nights: 2.4,
+      prev: { made: days / 4, value: days * 1200, cancelRate: 0.15 },
+      weeks: Array.from({ length: Math.ceil(days / 7) }, (_, i) => ({
+        start: new Date(Date.UTC(2026, 7, 1 + i * 7)).toISOString().slice(0, 10),
+        made: (i * 5) % 7,
+        value: ((i * 5) % 7) * 4000,
+        cancelled: i % 2,
+      })),
+    })),
   }),
   getManagementDashboard: async () => ({
-    counts: [
-      { name: "rooms", count: 12 },
-      { name: "restaurant_tables", count: 8 },
-      { name: "staff_members", count: 6 },
-    ],
-    pendingStaff: 2,
-    pendingTables: 3,
-    statuses: [
-      { status: "pending", count: 4 },
-      { status: "confirmed", count: 7 },
-      { status: "checked_in", count: 3 },
-      { status: "completed", count: 23 },
-      { status: "cancelled", count: 5 },
-      { status: "expired", count: 0 },
+    queues: [
+      { key: "payments", title: "Payments to accept", count: 2, tone: "urgent", note: "Guests paid.", href: "/staff/payments", rows: [{ id: "p1", name: "Test guest", detail: "₱4,500 sent 3h ago", tone: "urgent" }] },
+      { key: "requests", title: "Booking requests", count: 4, tone: "soon", note: "Held rooms.", href: "/staff/reservations?status=pending", rows: [{ id: "r1", name: "Test guest", detail: "Hold ends in 9h", tone: "soon" }] },
+      { key: "invites", title: "Staff invitations", count: 0, tone: "clear", note: "", href: "/admin/staff", rows: [] },
     ],
     recent: [
       {
         id: "fixture",
+        actor_id: "fixture-actor",
         actor_name: "Test employee",
         actor_role: "staff",
         action: "guest_booking_created",
