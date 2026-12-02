@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getActivity } from "@/lib/reservations/service";
 import { WorkspaceNav } from "@/components/workspace-nav";
 import { DatePicker } from "@/components/date-picker";
-import { formatLabel } from "@/lib/format";
+import { ActionTag, ActorTag } from "@/components/activity-tags";
 import { activityTypes, parseActivityFilter } from "@/lib/activity";
 export const dynamic = "force-dynamic";
 export default async function Activity({
@@ -81,8 +81,7 @@ export default async function Activity({
           <thead>
             <tr>
               <th scope="col">When</th>
-              <th scope="col">Account</th>
-              <th scope="col">Role</th>
+              <th scope="col">Who</th>
               <th scope="col">Action</th>
               <th scope="col">Record</th>
             </tr>
@@ -98,13 +97,16 @@ export default async function Activity({
                   }).format(new Date(r.occurred_at))}
                 </td>
                 <td>
-                  {r.actor_name}
-                  <br />
-                  <small>{r.actor_id || "System"}</small>
+                  <ActorTag
+                    id={r.actor_id}
+                    name={r.actor_name}
+                    role={r.actor_role}
+                  />
                 </td>
-                <td>{formatLabel(r.actor_role)}</td>
-                <td>{formatLabel(r.action)}</td>
-                <td>{r.record_id}</td>
+                <td>
+                  <ActionTag action={r.action} />
+                </td>
+                <td className="record">{r.record_id}</td>
               </tr>
             ))}
           </tbody>

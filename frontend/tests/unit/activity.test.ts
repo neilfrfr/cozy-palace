@@ -67,3 +67,13 @@ it("activity filters accept only known types and employee ids", () => {
     parseActivityFilter({ type: ["tables", "orders"] }).type,
   ).toBeUndefined();
 });
+
+it("tags each action with its type and whether it ended or finished something", async () => {
+  const { activityKind, activityOutcome } = await import("@/lib/activity");
+  expect(activityKind("refund_failed")).toBe("payments");
+  expect(activityKind("table_seated")).toBe("tables");
+  expect(activityKind("made_up")).toBeNull();
+  expect(activityOutcome("table_cancelled")).toBe("loss");
+  expect(activityOutcome("payment_verified")).toBe("done");
+  expect(activityOutcome("guest_details_updated")).toBeNull();
+});

@@ -1,5 +1,6 @@
 import { getMyShift } from "@/lib/reservations/service";
-import { bookedAt, formatLabel } from "@/lib/format";
+import { bookedAt } from "@/lib/format";
+import { ActionTag } from "@/components/activity-tags";
 import { ShiftFigures } from "@/components/shift-figures";
 import { businessDate } from "@/lib/operations/schema";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,9 @@ export default async function MyActivity() {
             {shift.actions.map((r) => (
               <tr key={r.id}>
                 <td>{bookedAt(r.occurred_at)}</td>
-                <td>{formatLabel(r.action)}</td>
+                <td>
+                  <ActionTag action={r.action} />
+                </td>
                 <td>{r.record_id}</td>
               </tr>
             ))}
