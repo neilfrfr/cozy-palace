@@ -228,3 +228,20 @@ test("operational tables scroll locally without widening mobile pages", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.locator(".operations-table").evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
 });
+
+test("contact form explains each rejected field under it", async ({ page }) => {
+  await page.goto("/contact");
+  // requestSubmit runs the browser's checks even while the CAPTCHA keeps the button disabled.
+  const name = page.locator("input[name=name]");
+  // Retried until the page has hydrated and the handler is listening.
+  await expect(async () => {
+    await page.locator("form:has(textarea[name=message])").evaluate((form: HTMLFormElement) => form.requestSubmit());
+    await expect(name).toHaveAttribute("aria-invalid", "true", { timeout: 500 });
+  }).toPass();
+  await expect(name).toBeFocused();
+  await expect(page.getByText("Fill in this field.")).toHaveCount(3);
+  await expect(page.getByText("Enter your email address.")).toBeVisible();
+  await name.fill("Ana");
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Fill in this field.")).toHaveCount(2);
+});

@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { addDays } from "@/lib/reservations/availability";
+import { focusIfFirst } from "@/components/field-problem";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -83,8 +84,12 @@ export function DatePicker({
   );
   const [focusGrid, setFocusGrid] = useState(false);
 
+  // Set when the browser rejects the empty required field; only shown while it is still empty.
+  const [missing, setMissing] = useState(false);
   const problem = !value
-    ? ""
+    ? missing
+      ? "Choose a date."
+      : ""
     : !isRealDate(value)
       ? "Enter a date as YYYY-MM-DD."
       : unavailable(value);
@@ -178,6 +183,12 @@ export function DatePicker({
           aria-controls={open ? `${id}-calendar` : undefined}
           aria-invalid={problem ? true : undefined}
           aria-describedby={describedBy}
+          data-own-problem=""
+          onInvalid={(event) => {
+            event.preventDefault();
+            focusIfFirst(event.currentTarget);
+            if (!value) setMissing(true);
+          }}
           onChange={(event) => onChange(event.target.value.trim())}
           onClick={() => !open && show(false)}
           onKeyDown={(event) => {

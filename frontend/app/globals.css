@@ -4332,6 +4332,12 @@ form.account-form input[aria-invalid="true"]:focus-visible {
   background: #fff;
   box-shadow: inset 0 0 0 1.5px var(--danger), 0 0 0 4px rgb(183 82 75 / 0.12);
 }
+/* Any other rejected field (booking, contact, admin): a red ring, whatever its border. */
+:is(input, select, textarea)[aria-invalid="true"],
+:is(input, select, textarea)[aria-invalid="true"]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--danger), 0 0 0 4px rgb(183 82 75 / 0.12);
+}
 .field-problem {
   display: flex;
   align-items: center;
