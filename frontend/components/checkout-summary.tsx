@@ -26,7 +26,7 @@ export function CheckoutSummary({
       >
         <dl className="checkout-summary">
           <div>
-            <dt>Reservation</dt>
+            <dt>Booking Number</dt>
             <dd>{r.reference}</dd>
           </div>
           <div>

@@ -129,7 +129,7 @@ export default async function OperationalDetail({
                 </select>
               </label>
               <label>
-                Reference (optional)
+                Payment Reference (optional)
                 <input name="reference" maxLength={100} />
               </label>
               <ConfirmButton
@@ -184,7 +184,7 @@ export default async function OperationalDetail({
                 </select>
               </label>
               <label>
-                Reference (optional)
+                Payment Reference (optional)
                 <input name="reference" maxLength={100} />
               </label>
               <ConfirmButton

@@ -260,7 +260,7 @@ export default async function Payments({
               name="q"
               defaultValue={f.q}
               maxLength={100}
-              placeholder="Booking number, guest or payment reference"
+              placeholder="Booking Number, guest or payment reference"
             />
           </label>
           <label>
