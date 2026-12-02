@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import { focusIfFirst } from "@/components/field-problem";
 import * as Flags from "country-flag-icons/react/3x2";
 import {
   phoneCountries,
@@ -31,7 +32,10 @@ export function PhoneField({
   const maxPhoneDigits = selectedCountry?.digits ?? 15;
   const Flag = selectedCountry ? Flags[selectedCountry.iso] : undefined;
   const phoneProblem = phoneDigits ? phoneError(phoneCountry, phoneDigits) : "";
-  const showProblem = !!phoneProblem && phoneDigits.length >= maxPhoneDigits;
+  // Set when the browser rejects the field on submit; typing clears it.
+  const [rejected, setRejected] = useState(false);
+  const showProblem =
+    rejected || (!!phoneProblem && phoneDigits.length >= maxPhoneDigits);
   return (
     <div className="phone-field">
       <label htmlFor={id}>{label}</label>
@@ -68,11 +72,18 @@ export function PhoneField({
           pattern="[0-9]*"
           maxLength={maxPhoneDigits}
           value={phoneDigits}
-          onChange={(event) =>
+          onChange={(event) => {
+            setRejected(false);
             setPhoneDigits(
               event.target.value.replace(/\D/g, "").slice(0, maxPhoneDigits),
-            )
-          }
+            );
+          }}
+          data-own-problem=""
+          onInvalid={(event) => {
+            event.preventDefault();
+            focusIfFirst(event.currentTarget);
+            setRejected(true);
+          }}
           placeholder="Digits only"
           required={required}
           autoComplete="tel-national"
@@ -84,7 +95,7 @@ export function PhoneField({
         id={id + "-rule"}
         className={showProblem ? "field-hint error" : "field-hint"}
       >
-        {selectedCountry?.rule}
+        {rejected && !phoneDigits ? "Enter a phone number." : selectedCountry?.rule}
       </p>
       <input
         type="hidden"

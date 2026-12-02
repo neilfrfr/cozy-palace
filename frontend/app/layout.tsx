@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FieldProblems } from "@/components/field-problem";
 import { SiteNav } from "@/components/site-nav";
 import { readNavState } from "@/lib/auth/nav-state";
 import { getSiteContent, text } from "@/lib/site-content";
@@ -53,6 +54,7 @@ export default async function RootLayout({
         <SiteNav />
         <main id="main">{children}</main>
         {modal}
+        <FieldProblems />
         <footer className="footer">
           <div className="footer-inner">
             <div className="footer-brand">
