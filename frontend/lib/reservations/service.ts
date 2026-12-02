@@ -107,7 +107,11 @@ export async function getReservations(
   const { db, userId } = staff ? await requireStaff() : await requireCustomer();
   let query = db
     .from("reservations")
-    .select("*,room_bookings(*)")
+    .select(
+      staff
+        ? "*,room_bookings(*)"
+        : "*,room_bookings(*,rooms(room_number,room_types(id,name))),payments(status,amount_paid,refunded_at)",
+    )
     .eq("kind", "hotel")
     .order("created_at", { ascending: false })
     .limit(50);

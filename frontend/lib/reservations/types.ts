@@ -40,6 +40,8 @@ export type Reservation = {
     check_in: string;
     check_out: string;
     rate_at_booking: number;
+    /** Loaded for the guest's own list only. */
+    rooms?: { room_number: string; room_types: { id: string; name: string } } | null;
   }[];
   reservation_extras?: BookedExtra[];
   payments?: {
