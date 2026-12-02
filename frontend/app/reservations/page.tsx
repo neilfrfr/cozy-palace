@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { BedDouble, Search } from "lucide-react";
 import { getReservations } from "@/lib/reservations/service";
 import { WorkspaceNav } from "@/components/workspace-nav";
-import { ReservationList } from "@/components/reservation-list";
-import { TableBookingList } from "@/components/table-booking-list";
+import { GuestReservations } from "@/components/guest-reservations";
 import { getMyTableBookings } from "@/lib/reservations/dining";
+import { getSiteContent } from "@/lib/site-content";
+import { xenditKey } from "@/lib/payments/xendit";
 export const dynamic = "force-dynamic";
 export default async function Reservations({
   searchParams,
@@ -15,72 +17,49 @@ export default async function Reservations({
   const q = (typeof p.q === "string" ? p.q : "")
     .replace(/[^A-Za-z0-9-]/g, "")
     .slice(0, 20);
-  const [rows, tableRows] = await Promise.all([
+  const [rows, tableRows, content] = await Promise.all([
     getReservations(false, q),
     getMyTableBookings(q),
+    getSiteContent(),
   ]);
   return (
     <>
       <WorkspaceNav />
-      <div className="section-head">
-        <h1>Your Reservations</h1>
+      <div className="gr-head">
+        <div>
+          <h1>Your Reservations</h1>
+          <p className="intro">Your next stay first, then everything else you have booked or saved.</p>
+        </div>
         <Link className="button" href="/rooms">
+          <BedDouble size={18} aria-hidden="true" />
           Plan a stay
         </Link>
       </div>
-      <p className="intro">
-        Review your saved drafts, upcoming stays, and booking progress. This
-        list shows your latest 50 reservations.
-      </p>
-      <form className="operations-filters" action="/reservations" role="search">
-        <label>
-          Search my bookings
-          <input
-            name="q"
-            defaultValue={q}
-            maxLength={20}
-            placeholder="Booking number, e.g. 1042"
-          />
-        </label>
-        <div className="actions">
-          <button className="button">Find</button>
-          {q && (
-            <Link className="button secondary" href="/reservations">
-              Show all
-            </Link>
-          )}
-        </div>
-      </form>
       {p.notice === "forbidden" && (
         <div className="notice error" role="alert">
           That workspace is available only to authorized staff.
         </div>
       )}
-      {/* While searching, an empty list means "no match", not "no bookings yet". */}
-      {q && !rows.length && !tableRows.length && (
-        <p className="notice" role="status">
-          No reservation matches {q}.
-        </p>
-      )}
-      {(!q || rows.length > 0) && (
-        <section className="reservation-group" aria-labelledby="room-reservations-title">
-          <div className="section-head">
-            <h2 id="room-reservations-title">Room Reservations</h2>
-          </div>
-          <ReservationList rows={rows} />
-        </section>
-      )}
-      {(!q || tableRows.length > 0) && (
-        <section className="reservation-group table-reservation-group" aria-labelledby="table-reservations-title">
-          <div className="section-head">
-            <h2 id="table-reservations-title">Table Reservations</h2>
-            <Link className="button" href="/dining">
-              Book a table
-            </Link>
-          </div>
-          <TableBookingList rows={tableRows} />
-        </section>
-      )}
+      <form className="gr-search" action="/reservations" role="search">
+        <label>
+          <span className="hidden-label">Search my bookings</span>
+          <Search size={18} aria-hidden="true" />
+          <input name="q" defaultValue={q} maxLength={20} placeholder="Booking number, e.g. R-41" />
+        </label>
+        <button className="button secondary">Find booking</button>
+        {q && (
+          <Link className="text-link" href="/reservations">
+            Show all bookings
+          </Link>
+        )}
+      </form>
+      <GuestReservations
+        rows={rows}
+        tables={tableRows}
+        content={content}
+        paymentsOn={!!xenditKey()}
+        searching={!!q}
+      />
     </>
   );
 }

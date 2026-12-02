@@ -15,7 +15,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { businessDate, guestCanCancel } from "@/lib/operations/schema";
 import { errorMessages } from "@/lib/reservations/errors";
 
-function Controls({ row, staff }: { row: TableBooking; staff: boolean }) {
+export function Controls({ row, staff }: { row: TableBooking; staff: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [now] = useState(() => Date.now());
