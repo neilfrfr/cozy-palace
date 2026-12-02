@@ -41,8 +41,7 @@ export function OperationalReservationList({
             <th>Room</th>
             <th>Booked on</th>
             <th>Source</th>
-            <th>Status</th>
-            <th>Payment</th>
+            <th>Status and payment</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -76,8 +75,6 @@ export function OperationalReservationList({
                 <span className={"status " + r.status}>
                   {formatLabel(r.status)}
                 </span>
-              </td>
-              <td>
                 {r.payment_state && (
                   <span className={"pay-chip pay-" + r.payment_state}>
                     {paymentLabels[r.payment_state]}

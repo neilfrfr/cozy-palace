@@ -355,16 +355,14 @@ export default async function Menu({
           <SectionCard
             title="Archived"
             count={found.length}
+            empty={
+              archived.length
+                ? "No archived items match."
+                : "Nothing is archived."
+            }
             head={["Name", "Section", "Price", "Actions"]}
             cols="minmax(160px,1.5fr) minmax(120px,1fr) minmax(90px,.6fr) 260px"
           >
-            {found.length === 0 && (
-              <p className="empty">
-                {archived.length
-                  ? "No archived items match."
-                  : "Nothing is archived."}
-              </p>
-            )}
             {found.map((m) => (
               <form
                 key={m.id}

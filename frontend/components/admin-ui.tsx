@@ -51,12 +51,14 @@ export function SectionCard({
   head,
   cols,
   children,
+  empty = "Nothing here yet.",
 }: {
   title: string;
   count: number;
   head: string[];
   cols: string;
   children: React.ReactNode;
+  empty?: string;
 }) {
   return (
     <section
@@ -76,7 +78,7 @@ export function SectionCard({
           {children}
         </>
       ) : (
-        <p className="empty">Nothing here yet.</p>
+        <p className="empty">{empty}</p>
       )}
     </section>
   );

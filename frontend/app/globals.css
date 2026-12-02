@@ -4505,3 +4505,5 @@ form.account-form input[aria-invalid="true"]:focus-visible {
 .pay-review { background: #fbecea; color: #963c35; }
 .pay-unpaid { background: #efedea; color: #57534c; }
 .pay-refunded { background: #edf1f7; color: #22324d; }
+.operations-table .pay-chip { display: table; margin-top: 6px; padding: 3px 9px; border-radius: 999px; }
+.pay-chip small { display: block; }
