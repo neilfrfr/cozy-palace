@@ -124,12 +124,24 @@ export function FieldProblems() {
       if (el instanceof HTMLInputElement && el.type === "number" && event.data && /[^\d.]/.test(event.data))
         event.preventDefault();
     };
-    // `invalid` doesn't bubble, so listen in the capture phase.
-    document.addEventListener("beforeinput", onType, true);
-    document.addEventListener("invalid", onInvalid, true);
-    document.addEventListener("input", onEdit, true);
-    document.addEventListener("change", onEdit, true);
+    let stopped = false;
+    const listen = () => {
+      if (stopped) return;
+      // `invalid` doesn't bubble, so listen in the capture phase.
+      document.addEventListener("beforeinput", onType, true);
+      document.addEventListener("invalid", onInvalid, true);
+      document.addEventListener("input", onEdit, true);
+      document.addEventListener("change", onEdit, true);
+    };
+    // Parts of the page can still be hydrating after this effect; a note added there makes React discard and
+    // re-render them (losing focus and typing). Start once the page has loaded and the main thread is idle.
+    // shortcut: browsers without requestIdleCallback (older Safari) just wait a moment after load.
+    const whenIdle = () => (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 300)))(listen);
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
     return () => {
+      stopped = true;
+      window.removeEventListener("load", whenIdle);
       document.removeEventListener("beforeinput", onType, true);
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("input", onEdit, true);
