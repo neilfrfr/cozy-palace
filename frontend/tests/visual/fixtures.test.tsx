@@ -64,27 +64,14 @@ vi.mock("@/lib/reservations/service", () => ({
   getRooms: async () => data.rooms,
   getBookedNightsByRoom: async () => ({}),
   getMyShift: async () => ({ signedInAt: null, actions: [], counts: [] }),
+  recordLinks: async () => new Map(),
 }));
 vi.mock("@/lib/operations/service", () => ({
   getStaffDashboard: async () => ({
     date: "2026-10-19",
-    metrics: [
-      {
-        name: "Pending confirmations",
-        count: 4,
-        href: "/staff/reservations?status=pending",
-      },
-      {
-        name: "Today's arrivals",
-        count: 7,
-        href: "/staff/reservations?date=2026-10-19",
-      },
-      {
-        name: "Stays in house",
-        count: 3,
-        href: "/staff/reservations?status=checked_in",
-      },
-      { name: "Pending table requests", count: 0, href: "/staff/tables" },
+    queues: [
+      { key: "requests", title: "Booking requests", count: 4, tone: "soon", note: "Held rooms.", href: "/staff/reservations?status=pending", rows: [{ id: "r1", name: "Test guest", detail: "Hold ends in 9h", tone: "soon" }] },
+      { key: "arrivals", title: "Arrivals not in yet", count: 0, tone: "clear", note: "", href: "/staff/reservations?status=confirmed&date=2026-10-19", rows: [] },
     ],
   }),
   getOverviewInsights: async () => ({

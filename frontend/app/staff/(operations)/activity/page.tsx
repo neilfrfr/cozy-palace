@@ -1,18 +1,26 @@
-import { getMyShift } from "@/lib/reservations/service";
-import { bookedAt } from "@/lib/format";
+import Link from "next/link";
+import { getMyShift, recordLinks } from "@/lib/reservations/service";
 import { ActionTag } from "@/components/activity-tags";
 import { ShiftFigures } from "@/components/shift-figures";
 import { businessDate } from "@/lib/operations/schema";
+import { deskDate } from "@/components/key-rack";
 export const dynamic = "force-dynamic";
+const clock = new Intl.DateTimeFormat("en-PH", {
+  timeStyle: "short",
+  timeZone: "Asia/Manila",
+});
 export default async function MyActivity() {
   const shift = await getMyShift();
+  const links = await recordLinks([
+    ...new Set(shift.actions.map((r) => r.record_id)),
+  ]);
   return (
     <>
       <p className="eyebrow">STAFF WORKSPACE</p>
       <h1>My Activity</h1>
       <p className="intro">
-        Today&apos;s shift · {businessDate()} · Asia/Manila. A shift runs from
-        your first sign-in of the day until midnight.
+        Everything you have done since you signed in today,{" "}
+        {deskDate(businessDate())}. Newest first.
       </p>
       <ShiftFigures shift={shift} />
       <div className="table-wrap activity-table">
@@ -20,25 +28,39 @@ export default async function MyActivity() {
           <caption className="hidden-label">Your actions this shift</caption>
           <thead>
             <tr>
-              <th scope="col">When</th>
-              <th scope="col">Action</th>
-              <th scope="col">Record</th>
+              <th scope="col">Time</th>
+              <th scope="col">What you did</th>
+              <th scope="col">Booking or order</th>
             </tr>
           </thead>
           <tbody>
-            {shift.actions.map((r) => (
-              <tr key={r.id}>
-                <td>{bookedAt(r.occurred_at)}</td>
-                <td>
-                  <ActionTag action={r.action} />
-                </td>
-                <td>{r.record_id}</td>
-              </tr>
-            ))}
+            {shift.actions.map((r) => {
+              const link = links.get(r.record_id);
+              return (
+                <tr key={r.id}>
+                  <td>{clock.format(new Date(r.occurred_at))}</td>
+                  <td>
+                    <ActionTag action={r.action} />
+                  </td>
+                  <td className="record">
+                    {link ? (
+                      <Link className="text-link" href={link.href}>
+                        {link.label}
+                      </Link>
+                    ) : (
+                      <span className="subtle">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {shift.actions.length === 0 && (
-          <p className="empty">No actions recorded this shift yet.</p>
+          <p className="empty">
+            Nothing yet. Bookings, payments and orders you handle today show up
+            here.
+          </p>
         )}
       </div>
     </>

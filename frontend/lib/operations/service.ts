@@ -86,36 +86,10 @@ export async function getOperationalReservation(
     room_type_name: raw.room_bookings?.rooms?.room_types?.name ?? "Unavailable",
   };
 }
+/** The front desk's queues: the admin "Needs attention" cards without staff invitations. */
 export async function getStaffDashboard() {
-  const date = businessDate();
-  const definitions: { name: string; filter: Record<string, string> }[] = [
-    { name: "Pending confirmations", filter: { status: "pending" } },
-    { name: "Today's arrivals", filter: { status: "confirmed", date } },
-    {
-      name: "Stays in house",
-      filter: { status: "checked_in", date, staying: "1" },
-    },
-  ];
   const { db } = await requireStaff();
-  const [metrics, tables] = await Promise.all([
-    Promise.all(
-      definitions.map(async (item) => ({
-        name: item.name,
-        count: (
-          await getOperationalReservations(parseOperationsFilter(item.filter))
-        ).count,
-        href: "/staff/reservations?" + new URLSearchParams(item.filter),
-      })),
-    ),
-    pendingTableBookings(db),
-  ]);
-  return {
-    date,
-    metrics: [
-      ...metrics,
-      { name: "Pending table requests", count: tables, href: "/staff/tables" },
-    ],
-  };
+  return { date: businessDate(), queues: await attentionQueues(db, false) };
 }
 
 /** Today's moves, tonight's rooms, money collected and new bookings, for the admin overview. */
@@ -203,28 +177,16 @@ export async function getOverviewInsights() {
   };
 }
 
-/** Table requests still waiting for staff, from today onward. */
-async function pendingTableBookings(
-  db: Awaited<ReturnType<typeof requireStaff>>["db"],
-) {
-  const r = await db
-    .from("reservations")
-    .select("id,table_bookings!inner(start_at)", { count: "exact", head: true })
-    .eq("kind", "dining")
-    .eq("status", "pending")
-    .gte("table_bookings.start_at", businessDate() + "T00:00:00+08:00");
-  if (r.error) throw Error("Table booking counts are unavailable.");
-  return r.count ?? 0;
-}
-
 const booking =
   "id,reference,guest_full_name,customer:profiles!reservations_customer_id_fkey(full_name)";
 
-/** What is waiting on someone right now, worst first within each queue, plus recent activity. */
-export async function getManagementDashboard() {
-  const { db } = await requireStaff(true);
+/** What is waiting on someone right now, worst first within each queue. Invitations are admin-only. */
+async function attentionQueues(
+  db: Awaited<ReturnType<typeof requireStaff>>["db"],
+  admin: boolean,
+) {
   const today = businessDate();
-  const [review, refunds, requests, arrivals, departures, tables, invites, recent] =
+  const [review, refunds, requests, arrivals, departures, tables, invites] =
     await Promise.all([
       db
         .from("payments")
@@ -277,20 +239,17 @@ export async function getManagementDashboard() {
         .eq("status", "pending")
         .gte("table_bookings.start_at", today + "T00:00:00+08:00")
         .limit(5),
-      db
-        .from("staff_members")
-        .select("id,full_name,job_title,created_at", { count: "exact" })
-        .eq("state", "pending")
-        .order("created_at")
-        .limit(5),
-      db
-        .from("audit_logs")
-        .select("id,actor_id,actor_name,actor_role,action,record_id,occurred_at")
-        .order("occurred_at", { ascending: false })
-        .limit(8),
+      admin
+        ? db
+            .from("staff_members")
+            .select("id,full_name,job_title,created_at", { count: "exact" })
+            .eq("state", "pending")
+            .order("created_at")
+            .limit(5)
+        : { data: [], count: 0, error: null },
     ]);
   if (
-    [review, refunds, requests, arrivals, departures, tables, invites, recent].some(
+    [review, refunds, requests, arrivals, departures, tables, invites].some(
       (r) => r.error,
     )
   )
@@ -310,6 +269,21 @@ export async function getManagementDashboard() {
     invites: invites.data!,
     inviteCount: invites.count ?? 0,
   } as QueueInput);
+  return admin ? queues : queues.filter((q) => q.key !== "invites");
+}
+
+/** The admin overview: everyone's queues plus the latest activity. */
+export async function getManagementDashboard() {
+  const { db } = await requireStaff(true);
+  const [queues, recent] = await Promise.all([
+    attentionQueues(db, true),
+    db
+      .from("audit_logs")
+      .select("id,actor_id,actor_name,actor_role,action,record_id,occurred_at")
+      .order("occurred_at", { ascending: false })
+      .limit(8),
+  ]);
+  if (recent.error) throw Error("The dashboard could not be loaded.");
   const ids = recent.data!.map((r) => r.record_id);
   const refs = ids.length
     ? await db.from("reservations").select("id,reference").in("id", ids)
