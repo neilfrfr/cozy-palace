@@ -3516,10 +3516,15 @@ option {
 .new-guest-booking .guest-workflow > .form-panel { grid-column: 1; }
 .new-guest-booking .guest-back-top { grid-column: 1 / -1; grid-row: 1; margin-bottom: 0; }
 .new-guest-booking .guest-workflow > .form-panel { grid-row: 2; }
-.new-guest-booking .booking-review { grid-column: 2; grid-row: 2; position: sticky; top: 24px; }
+.new-guest-booking .booking-review { grid-column: 1 / -1; grid-row: 2; position: static; width: 100%; max-width: 36rem; margin: 32px auto; }
 .new-guest-booking .booking-review[hidden] { display: none; }
 .new-guest-booking .booking-review:not([hidden]) + .back-link { display: none; }
 .new-guest-booking .booking-review .checkout-summary { grid-template-columns: 1fr; }
+.new-guest-booking .booking-review .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.new-guest-booking .booking-review .actions > button { width: 100%; min-height: 44px; margin: 0; }
+.new-guest-booking .booking-review .actions > .primary.gold { order: 2; background: var(--navy); color: #fff; }
+.new-guest-booking .booking-review .actions > .button.secondary { order: 1; border: 1px solid var(--navy); color: var(--navy); }
+.new-guest-booking .booking-review :is(button, a, input, select):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .new-guest-booking .guest-workflow > .notice.error { grid-column: 1 / -1; }
 .calendar { border-color: var(--line); box-shadow: 0 18px 44px rgb(21 34 56 / .16); }
 .calendar-day.selected { background: var(--navy); color: white; }
@@ -3527,7 +3532,8 @@ option {
 .calendar-day.in-range { background: #f8f0dc; }
 .unavailable-badge { display: inline-flex; margin-top: 8px; padding: 4px 10px; border: 1px solid #e5c2bc; border-radius: 999px; background: #fbefed; color: #963c35; font: 600 12px var(--sans); }
 .full-menu-dish.unavailable { opacity: .78; }
-@media (max-width: 900px) { .new-guest-booking .guest-workflow { grid-template-columns: 1fr; } .new-guest-booking .guest-back-top,.new-guest-booking .guest-workflow > .form-panel,.new-guest-booking .booking-review { grid-column: 1; grid-row: auto; } .new-guest-booking .booking-review { position: static; } }
+@media (max-width: 900px) { .new-guest-booking .guest-workflow { grid-template-columns: 1fr; } .new-guest-booking .guest-back-top,.new-guest-booking .guest-workflow > .form-panel { grid-column: 1; grid-row: auto; } .new-guest-booking .booking-review { grid-column: 1; grid-row: auto; position: static; } }
+@media (max-width: 520px) { .new-guest-booking .booking-review { padding: 20px; margin: 24px auto; } .new-guest-booking .booking-review .actions { grid-template-columns: 1fr; } .new-guest-booking .booking-review .actions > .primary.gold { order: 1; } .new-guest-booking .booking-review .actions > .button.secondary { order: 2; } }
 @media (max-width: 760px) { .payments-table { table-layout: auto; } .payments-table th:nth-child(n) { width: auto; } .manual-refund[open] .manual-refund-panel { grid-template-columns: 1fr; } .new-guest-booking .guest-workflow > .form-panel { padding: 18px; } }
 .website-editor-layout { display: grid; grid-template-columns: minmax(190px,240px) minmax(0,1fr); gap: clamp(20px,3vw,36px); align-items: start; }
 .website-section-rail { position: sticky; top: 20px; display: grid; gap: 6px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
