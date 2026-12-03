@@ -45,6 +45,9 @@ export type Reservation = {
   }[];
   reservation_extras?: BookedExtra[];
   payments?: {
+    /** Loaded with paid_at on the booking pages, for receipt links. */
+    id?: string;
+    paid_at?: string | null;
     status: "open" | "paid" | "review" | "refunded";
     amount_paid?: number | null;
     refunded_at?: string | null;

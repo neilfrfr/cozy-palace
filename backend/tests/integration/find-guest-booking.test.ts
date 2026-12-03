@@ -85,3 +85,34 @@ it("limits each IP address to 10 lookups an hour", async () => {
   expect(await find("Juan", "Dela Cruz", reference, "192.0.2.78")).not.toBeNull();
   await expect(find("", "Dela Cruz", reference)).rejects.toThrow("INVALID_INPUT");
 });
+it("room bookings read R-YYYYMMDD-N, found by the full number, an older R-N, or the bare number", async () => {
+  const manilaDay = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10).replaceAll("-", "");
+  const m = /^R-(\d{8})-(\d+)$/.exec(reference)!;
+  expect(m?.[1]).toBe(manilaDay);
+  const ip = (i: number) => `198.51.100.${100 + i}`;
+  for (const [i, typed] of [reference, `R-${m[2]}`, m[2], `0${m[2]}`, `${m[1]}-${m[2]}`, `R-${m[1]}-00${m[2]}`].entries())
+    expect((await find("Juan", "Dela Cruz", typed, ip(i)))?.reference).toBe(reference);
+  expect(await find("Juan", "Dela Cruz", `R-20200101-${m[2]}`, ip(7))).toBeNull();
+  expect(await find("Juan", "Dela Cruz", "0", ip(8))).toBeNull();
+});
+it("the backfill dates older R-N and CP- room bookings by their Manila booking day", async () => {
+  const { b } = (
+    await as(
+      "service_role",
+      null,
+      "select book_as_guest($1,$2::date,$3::date,2,'Old Booking','old@example.test','+639171234567',$4,'203.0.113.6') as b",
+      [room, day(60), day(61), key()],
+    )
+  ).rows[0] as { b: { reference: string } };
+  // 2026-11-30 17:30 UTC is 2026-12-01 01:30 in Manila.
+  await db.query(
+    "update reservations set reference=$2, created_at='2026-11-30 17:30:00+00' where reference=$1",
+    [b.reference, "R-" + b.reference.split("-")[2]],
+  );
+  await db.query("update reservations set reference='CP-0123456789AB', created_at='2026-10-20 03:00:00+00' where reference=$1", [reference]);
+  await db.exec(readFileSync("supabase/migrations/20261203110000_backfill_dated_booking_numbers.sql", "utf8"));
+  const refs = (await db.query("select reference from reservations where guest_full_name in('Old Booking','Juan  Santos Dela Cruz') order by guest_full_name desc")).rows as { reference: string }[];
+  expect(refs[0].reference).toBe(b.reference.replace(/R-\d{8}-/, "R-20261201-"));
+  expect(refs[1].reference).toMatch(/^R-20261020-\d+$/);
+  reference = refs[1].reference;
+});

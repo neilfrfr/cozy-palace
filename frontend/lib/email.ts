@@ -19,6 +19,7 @@ async function branded(p: {
   heading: string;
   preheader?: string;
   lines: string[];
+  rows?: [string, string][];
   button?: EmailButton;
   reason?: string;
 }) {
@@ -51,6 +52,16 @@ ${site ? `<a href="${site}" style="text-decoration:none;">` : ""}<div style="${s
 <h1 style="margin:0 0 16px;${serif}font-size:24px;line-height:30px;font-weight:normal;color:#152238;">${escape(p.heading)}</h1>
 ${body}
 ${
+  p.rows?.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-top:1px solid #e7e0d3;">${p.rows
+        .map(
+          ([k, v]) =>
+            `<tr><td style="padding:6px 12px 6px 0;border-bottom:1px solid #e7e0d3;color:#6b665f;font-size:14px;">${escape(k)}</td><td align="right" style="padding:6px 0;border-bottom:1px solid #e7e0d3;font-size:14px;">${escape(v)}</td></tr>`,
+        )
+        .join("")}</table>`
+    : ""
+}
+${
   p.button
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;"><tr><td style="background-color:#152238;border-radius:4px;"><a href="${escape(p.button.url)}" style="display:inline-block;padding:13px 28px;${sans}font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">${escape(p.button.label)}</a></td></tr></table>
 <p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#6b665f;">If the button doesn't work, copy this link into your browser:<br /><a href="${escape(p.button.url)}" style="color:#152238;word-break:break-all;">${escape(p.button.url)}</a></p>`
@@ -70,6 +81,7 @@ ${site ? `<div style="padding-bottom:10px;">${link("/rooms", "Rooms")} &nbsp;&mi
     `Cozy Palace · ${rawTagline}`,
     p.heading,
     ...p.lines,
+    ...(p.rows?.length ? [p.rows.map(([k, v]) => `${k}: ${v}`).join("\n")] : []),
     ...(p.button ? [`${p.button.label}: ${p.button.url}`] : []),
     "—",
     `${rawAddress}\n${rawPhone} · ${rawEmail}`,
@@ -95,6 +107,8 @@ export async function sendEmail(p: {
   /** Hidden line inbox apps show next to the subject. */
   preheader?: string;
   lines: string[];
+  /** Label and value pairs shown as a table after the lines, such as a receipt's details. */
+  rows?: [string, string][];
   /** Navy call-to-action under the body, with the link spelled out below it. */
   button?: EmailButton;
   /** Ends "This email was sent to <address> …", e.g. "because you booked with Cozy Palace". */

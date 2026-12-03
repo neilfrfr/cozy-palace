@@ -17,9 +17,11 @@ import {
   canPayOnline,
   isPaid,
   paidAndBalance,
+  receiptPayments,
 } from "@/lib/reservations/normalize";
 import { xenditKey } from "@/lib/payments/xendit";
 import { extrasSummary } from "@/lib/extras";
+import { peso } from "@/lib/orders";
 export const dynamic = "force-dynamic";
 export default async function Details({
   params,
@@ -34,6 +36,7 @@ export default async function Details({
   const money = paidAndBalance(r);
   // A cancelled booking's payment stays "paid" until its refund lands; don't tell the guest they paid or owe.
   const paidLive = isPaid(r) && !["cancelled", "expired"].includes(r.status);
+  const receipts = receiptPayments(r);
   const rooms = ["draft", "pending", "confirmed"].includes(r.status)
     ? await getRooms()
     : [];
@@ -124,6 +127,20 @@ export default async function Details({
             appear in your GCash or Maya account.
           </div>
         ))}
+      {receipts.length > 0 && (
+        <section className="section">
+          <h2>Receipts</h2>
+          <ul>
+            {receipts.map((p) => (
+              <li key={p.id}>
+                <Link href={"/receipts/" + p.id}>
+                  {peso(Number(p.amount_paid))} paid {bookedAt(p.paid_at!)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ReservationControls reservation={r}>
         {xenditKey() && canPayOnline(r) && (
           <Link

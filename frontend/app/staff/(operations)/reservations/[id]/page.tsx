@@ -7,7 +7,7 @@ import { getBookedNightsByRoom, getRooms } from "@/lib/reservations/service";
 import { businessDate } from "@/lib/operations/schema";
 import { GuestReservationForm } from "@/components/guest-reservation-form";
 import { ReservationControls } from "@/components/reservation-controls";
-import { sourceLabel } from "@/lib/format";
+import { bookedAt, sourceLabel } from "@/lib/format";
 import { extrasSummary } from "@/lib/extras";
 import {
   getRoomCharges,
@@ -18,7 +18,7 @@ import {
 } from "@/lib/orders";
 import { settleRoomBillAction } from "@/app/actions/orders";
 import { recordDeskPaymentAction } from "@/app/actions/payments";
-import { paidAndBalance } from "@/lib/reservations/normalize";
+import { paidAndBalance, receiptPayments } from "@/lib/reservations/normalize";
 import { methodLabel, OrderList } from "@/components/order-list";
 import { ConfirmButton } from "@/components/confirm-button";
 export const dynamic = "force-dynamic";
@@ -43,6 +43,7 @@ export default async function OperationalDetail({
     ["confirmed", "checked_in"].includes(r.status) ||
     (r.status === "pending" && new Date(r.hold_expires_at ?? 0) > new Date());
   const message = orderMessages[error ?? notice ?? ""];
+  const receipts = receiptPayments(r);
   const a = r.room_bookings[0];
   const rooms = ["pending", "confirmed"].includes(r.status)
     ? await getRooms()
@@ -195,6 +196,17 @@ export default async function OperationalDetail({
                 Record payment
               </ConfirmButton>
             </form>
+          )}
+          {receipts.length > 0 && (
+            <ul className="receipt-links">
+              {receipts.map((p) => (
+                <li key={p.id}>
+                  <Link href={"/receipts/" + p.id}>
+                    Receipt: {peso(Number(p.amount_paid))}, {bookedAt(p.paid_at!)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
           <p className="subtle">
             Record money taken at the desk, the whole balance or a deposit. Any

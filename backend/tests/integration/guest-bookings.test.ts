@@ -296,3 +296,16 @@ it("rechecks employee authority after the locking boundary", async () => {
     await db.exec("drop function public.test_revoke_at_lock(bigint)");
   }
 });
+it("operational search: a short number finds that booking, a longer query still matches part of it", async () => {
+  const { r } = await guest(admin, "2027-12-01", "2027-12-02", key(), "Number Search");
+  const { reference } = (await db.query("select reference from reservations where id=$1", [r.id])).rows[0] as { reference: string };
+  const [, date, n] = reference.split("-");
+  const refs = async (q: string) =>
+    ((await as(admin, "select operational_queue($1,null,null,null,1,false) as r", [q])).rows[0] as {
+      r: { rows: { reference: string }[] };
+    }).r.rows.map((x) => x.reference);
+  expect(await refs(`R-${n}`)).toEqual([reference]);
+  expect(await refs(n)).toEqual([reference]);
+  expect(await refs(`${date.slice(4)}-${n}`)).toEqual([reference]);
+  expect((await refs(date)).length).toBeGreaterThan(1);
+});

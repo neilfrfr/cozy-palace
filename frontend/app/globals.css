@@ -1768,6 +1768,7 @@ body:has(.staff-layout) .footer {
   .site-header,
   .footer,
   .admin-sidebar,
+  .receipt-actions,
   .operations-filters,
   .report-actions button,
   a[href^="/admin/reports/export"] {
@@ -4626,3 +4627,77 @@ details[open] > .attention-body { animation: attention-in 200ms var(--ease-out);
 }
 /* The week still running: lighter, so a short week doesn't read as a slump. */
 .metric-bars .overview-bar[data-partial] i { opacity: 0.45; }
+
+/* Acknowledgement receipt: one sheet, prints on its own with the site chrome hidden. */
+.receipt {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.receipt-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.receipt-sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--gold);
+  padding: 32px;
+}
+.receipt-sheet header {
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+  margin-bottom: 8px;
+}
+.receipt-hotel {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--navy);
+  margin: 0;
+}
+.receipt-contact,
+.receipt-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+.receipt-sheet h1 {
+  font-size: 26px;
+  margin: 18px 0 4px;
+}
+.receipt-number {
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+.receipt-sheet dl {
+  margin: 0 0 18px;
+}
+.receipt-sheet dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.receipt-sheet dt {
+  color: var(--muted);
+}
+.receipt-sheet dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+@media print {
+  .receipt {
+    max-width: none;
+    padding: 0;
+  }
+  .receipt-sheet {
+    border: 0;
+    padding: 0;
+  }
+}

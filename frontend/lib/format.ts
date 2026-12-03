@@ -23,8 +23,20 @@ export function sourceLabel(source?: string): string {
  */
 export function normalizeReference(input: string): string {
   const ref = input.trim().toUpperCase();
-  const dated = /^#?R[\s-]*(\d{4})[\s-]?(\d{2})[\s-]?(\d{2})[\s-]+#?0*(\d+)$/.exec(ref);
+  // The R is optional: "20261203-18" is a room booking too (table bookings carry no date).
+  const dated = /^#?R?[\s-]*(\d{4})[\s-]?(\d{2})[\s-]?(\d{2})[\s-]+#?0*(\d+)$/.exec(ref);
   if (dated) return `R-${dated[1]}${dated[2]}${dated[3]}-${dated[4]}`;
   const legacy = /^#?([RT])?[\s-]*#?0*(\d+)$/.exec(ref);
   return legacy ? (legacy[1] ? legacy[1] + "-" : "") + legacy[2] : ref;
+}
+/**
+ * PostgREST filter for a customer's booking-number search, same rule as private.reference_matches:
+ * a short number (R-70, 70) means that booking, not every booking whose date contains 70;
+ * anything longer (a date, 1125-70, a full number) matches part of the number.
+ */
+export function referenceSearch(input: string): string {
+  const q = input.replace(/[^A-Za-z0-9-]/g, "");
+  const short = /^[RT]?-?0*([1-9]\d{0,6})$/i.exec(q);
+  if (short) return `reference.eq.R-${short[1]},reference.eq.T-${short[1]},reference.like.R-________-${short[1]}`;
+  return `reference.ilike.*${normalizeReference(q)}*`;
 }
