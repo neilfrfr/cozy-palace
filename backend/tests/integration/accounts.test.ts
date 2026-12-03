@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { pgliteMigrations } from "./migrations";
 import { beforeAll, afterAll, it, expect } from "vitest";
 let db: PGlite;
 const admin = "c0000000-0000-4000-8000-000000000001",
@@ -20,7 +21,7 @@ beforeAll(async () => {
   await db.exec(
     "create role anon nologin;create role service_role nologin;create role authenticated nologin;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;",
   );
-  for (const f of readdirSync("supabase/migrations").sort())
+  for (const f of pgliteMigrations())
     await db.exec(readFileSync("supabase/migrations/" + f, "utf8"));
   await db.query(
     "insert into auth.users(id,email,raw_user_meta_data) values ($1,'admin@example.test','{}'),($2,'customer@example.test','{\"role\":\"admin\"}'),($3,'worker@example.test','{}')",
