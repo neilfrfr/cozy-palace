@@ -2,18 +2,24 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isConfigured } from "@/lib/supabase/config";
 import { safeRedirect } from "@/lib/auth/redirect";
-import { cookies } from "next/headers";
-import { PASSWORD_LOCK, lockValue } from "@/lib/auth/password-lock";
 import type { EmailOtpType } from "@supabase/supabase-js";
 export async function GET(request: NextRequest) {
   const p = new URL(request.url).searchParams;
   const type = p.get("type");
+  // Reset and invite links are checked only when the new password is sent, so opening one signs no one in
+  // (and a mail scanner that opens it first can't spend it).
+  const tokenHash = p.get("token_hash");
+  if (tokenHash && (type === "recovery" || type === "invite")) {
+    const to = new URL("/account/password", request.url);
+    to.search = new URLSearchParams({ token_hash: tokenHash, type }).toString();
+    return NextResponse.redirect(to);
+  }
   if (isConfigured()) {
     const db = await createClient();
     let verified = false;
     if (
       p.get("token_hash") &&
-      ["email", "signup", "recovery", "invite"].includes(type || "")
+      ["email", "signup"].includes(type || "")
     ) {
       const { error } = await db.auth.verifyOtp({
         token_hash: p.get("token_hash")!,
@@ -27,11 +33,6 @@ export async function GET(request: NextRequest) {
     if (verified) {
       await db.rpc("accept_staff_invitation");
       await db.rpc("log_sign_in"); // no-op for customers
-      if (type === "recovery" || type === "invite") {
-        const lock = lockValue((await db.auth.getClaims()).data?.claims);
-        if (lock)
-          (await cookies()).set(PASSWORD_LOCK, lock, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" });
-      }
       const next = safeRedirect(
         p.get("next") ||
           (type === "recovery" ? "/account/password?reset=1" : "/reservations"),

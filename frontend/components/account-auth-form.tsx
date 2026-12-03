@@ -14,12 +14,15 @@ export function AccountAuthForm({
   configured,
   next = "/reservations",
   reset = false,
+  link,
 }: {
   mode: "register" | "recover" | "resend" | "password";
   configured: boolean;
   next?: string;
   /** Arrived from a password-reset email, so the current password isn't asked. */
   reset?: boolean;
+  /** The reset or invite link, checked by the action when the new password is sent. */
+  link?: { tokenHash: string; type: "recovery" | "invite" };
 }) {
   const action =
     mode === "register"
@@ -91,6 +94,12 @@ export function AccountAuthForm({
           </label>
         )}
         {mode === "password" && reset && <input type="hidden" name="reset" value="1" />}
+        {mode === "password" && link && (
+          <>
+            <input type="hidden" name="token_hash" value={link.tokenHash} />
+            <input type="hidden" name="type" value={link.type} />
+          </>
+        )}
         {mode === "password" && !reset && (
           <div className="full">
             <label htmlFor="currentPassword">Current password</label>

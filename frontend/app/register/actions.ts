@@ -121,7 +121,7 @@ export async function passwordAction(
   _state: AccountState,
   form: FormData,
 ): Promise<AccountState> {
-  const identity = await requireIdentity("/account/password");
+  const tokenHash = String(form.get("token_hash") ?? "");
   const p = passwordSchema.safeParse({
     password: form.get("password"),
     confirmPassword: form.get("confirmPassword"),
@@ -134,11 +134,39 @@ export async function passwordAction(
     };
   if (await isPwned(p.data.password))
     return { message: pwnedMessage, success: false };
+  // The form is checked first, so a typo doesn't spend the one-time link.
+  let identity: { db: Awaited<ReturnType<typeof createClient>>; userId: string };
+  if (tokenHash) {
+    const db = await createClient();
+    const type = form.get("type") === "invite" ? "invite" : "recovery";
+    // Always checked, even if someone is signed in on this browser, so a link only changes its own account.
+    const { data, error } = await db.auth.verifyOtp({ token_hash: tokenHash, type });
+    if (error || !data.user)
+      return {
+        message:
+          type === "invite"
+            ? "This invitation link has expired or was already used. Ask the hotel to send a new one."
+            : "This link has expired or was already used. Request a new one with Forgot password.",
+        success: false,
+      };
+    if (type === "invite") await db.rpc("accept_staff_invitation");
+    identity = { db, userId: data.user.id };
+  } else identity = await requireIdentity("/account/password");
   const { error } = await identity.db.auth.updateUser({
     password: p.data.password,
     // Supabase checks it when "Require current password when updating" is on.
     current_password: p.data.currentPassword,
   });
+  if (error && tokenHash) {
+    // The link is spent now, so don't leave its session behind.
+    await identity.db.auth.signOut();
+    return {
+      message:
+        (error.code === "same_password" ? "Choose a password different from your old one. " : "That password could not be set. ") +
+        "This link has now been used, so request a new one with Forgot password.",
+      success: false,
+    };
+  }
   if (error)
     return {
       message:
@@ -147,7 +175,7 @@ export async function passwordAction(
           : "We could not update your password. Check your current password, or request a fresh recovery link.",
       success: false,
     };
-  if (form.get("reset") !== "1") return { message: "Your password has been updated.", success: true };
+  if (!tokenHash && form.get("reset") !== "1") return { message: "Your password has been updated.", success: true };
   // After a reset, sign in again with the new password; signing out also ends any other sessions.
   const staff = await readRole(identity.db, identity.userId).then((role) => role !== "customer", () => false);
   await identity.db.auth.signOut();
