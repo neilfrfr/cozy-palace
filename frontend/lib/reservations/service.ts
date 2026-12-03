@@ -185,3 +185,23 @@ export async function getMyShift() {
   if (error) throw new Error("Your activity could not be loaded.");
   return shiftOf(data ?? []);
 }
+/** Booking number or order reference, and where to open it, for audit record ids that are reservations or orders. */
+export async function recordLinks(ids: string[]) {
+  const links = new Map<string, { label: string; href: string }>();
+  if (!ids.length) return links;
+  const { db } = await requireStaff();
+  const [bookings, orders] = await Promise.all([
+    db.from("reservations").select("id,reference,kind").in("id", ids),
+    db.from("orders").select("id,reference").in("id", ids),
+  ]);
+  if (bookings.error || orders.error)
+    throw new Error("Your activity could not be loaded.");
+  for (const r of bookings.data)
+    links.set(r.id, {
+      label: r.reference,
+      href: r.kind === "hotel" ? `/staff/reservations/${r.id}` : "/staff/tables",
+    });
+  for (const o of orders.data)
+    links.set(o.id, { label: o.reference, href: "/staff/orders" });
+  return links;
+}

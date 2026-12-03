@@ -2482,7 +2482,7 @@ button.primary.danger:hover {
 .manual-refund > summary:hover,.manual-refund[open] > summary { border-color:var(--gold); background:var(--gold-soft); color:var(--navy); }
 .manual-refund > summary:focus-visible { outline:2px solid var(--navy); outline-offset:2px; }
 
-/* Front desk workspace (staff and admin): a key cabinet sidebar and a pigeonhole overview. */
+/* Front desk workspace (staff and admin): a key cabinet sidebar. */
 .operations-layout,
 .admin-layout {
   --brass: #c9a24b;
@@ -2672,96 +2672,6 @@ button.primary.danger:hover {
   background: var(--cubby);
 }
 
-/* Pigeonholes: recessed cubbies, each with a brass tag hanging from a hook. */
-.key-rack {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 1px;
-  margin-top: 28px;
-  padding: 1px;
-  background: var(--cubby-line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.pigeonhole {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 26px 16px 22px;
-  background: var(--cubby);
-  box-shadow: inset 0 10px 14px -10px rgba(21, 34, 56, 0.28);
-  color: var(--navy);
-  text-align: center;
-  text-decoration: none;
-}
-.key-hook {
-  width: 2px;
-  height: 14px;
-  margin-bottom: -14px;
-  background: #9b8d74;
-  border-radius: 1px;
-}
-.key-tag {
-  display: grid;
-  place-items: center;
-  min-width: 64px;
-  height: 64px;
-  padding: 0 12px;
-  border-radius: 32px;
-  background: radial-gradient(circle at 35% 30%, #e6c977, var(--brass) 55%, #a8832f);
-  border: 1px solid #8f6f26;
-  box-shadow: 0 3px 6px rgba(21, 34, 56, 0.22);
-  font-family: var(--serif);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--navy);
-  transform-origin: 50% -14px;
-  transition: transform 180ms ease-out;
-}
-.pigeonhole-name {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.pigeonhole:hover {
-  background: #ece4d4;
-  text-decoration: none;
-}
-.pigeonhole:hover .key-tag {
-  transform: rotate(-6deg);
-}
-.pigeonhole:hover .pigeonhole-name {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pigeonhole:focus-visible {
-  outline: 3px solid var(--navy);
-  outline-offset: -3px;
-}
-/* Nothing waiting: the hook hangs empty. */
-.pigeonhole.is-empty .key-tag {
-  background: transparent;
-  border: 1px dashed #b5a88f;
-  box-shadow: none;
-  color: #8a8172;
-}
-.pigeonhole.is-empty .pigeonhole-name {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .key-tag {
-    transition: none;
-  }
-  .pigeonhole:hover .key-tag {
-    transform: none;
-  }
-}
 @media (max-width: 760px) {
   .operations-layout,
   .admin-layout {
@@ -2814,12 +2724,6 @@ button.primary.danger:hover {
   }
   .operations-heading {
     align-items: stretch;
-  }
-  .key-rack {
-    grid-template-columns: 1fr 1fr;
-  }
-  .pigeonhole:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
   .operations-content .report-figures {
     grid-template-columns: 1fr;
@@ -3870,9 +3774,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   display: grid;
   gap: 24px;
   margin-top: 28px;
-}
-.overview-stack > .key-rack {
-  margin-top: 0;
 }
 /* Four across, else two by two: never three and one left over. */
 
