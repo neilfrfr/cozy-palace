@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeReference } from "@/lib/format";
+import { normalizeReference, referenceMatches } from "@/lib/format";
 import { addDays } from "@/lib/reservations/availability";
 
 export type MenuSection = {
@@ -113,10 +113,10 @@ export async function getOrders(
   const rows = (data ?? []) as unknown as Order[];
   return f.q ? rows.filter((o) => orderMatches(o, f.q)) : rows;
 }
-/** True when the order number, booking number, guest or room contains `q`, ignoring case. */
+/** True when the booking number matches `q` (see referenceMatches), or the order number, guest or room contains it. */
 export const orderMatches = (o: Order, q: string) => {
   const needle = q.trim().toLowerCase();
-  return [o.reference, o.reservations?.reference, o.reservations?.guest_full_name, o.reservations?.customer?.full_name, o.rooms?.room_number, o.note]
+  return referenceMatches(o.reservations?.reference, q) || [o.reference, o.reservations?.guest_full_name, o.reservations?.customer?.full_name, o.rooms?.room_number, o.note]
     .some((v) => v?.toLowerCase().includes(needle));
 };
 
@@ -244,6 +244,8 @@ export const orderMessages: Record<string, string> = {
     "No reservation has that reference. Check it, or leave it blank for a walk-in.",
   VERSION_CONFLICT:
     "This order changed in the meantime. Check it and try again.",
+  AMBIGUOUS_REFERENCE:
+    "Room booking numbers restart each day, so several bookings have that number. Type the full number with its date, e.g. R-20261203-4.",
   NO_CURRENT_STAY:
     "No guest is checked in to that room. Check the room number, or use a booking number instead.",
   INVALID_INPUT:

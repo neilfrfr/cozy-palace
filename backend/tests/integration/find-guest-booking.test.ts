@@ -95,6 +95,36 @@ it("room bookings read R-YYYYMMDD-N, found by the full number, an older R-N, or 
   expect(await find("Juan", "Dela Cruz", `R-20200101-${m[2]}`, ip(7))).toBeNull();
   expect(await find("Juan", "Dela Cruz", "0", ip(8))).toBeNull();
 });
+it("room numbers restart each day; a number without its date must match exactly one booking", async () => {
+  const guestBooking = async (name: string, ip: string) =>
+    ((await as("service_role", null, "select book_as_guest($1,$2::date,$3::date,2,$4,'daily@example.test','+639171234567',$5,$6) as b",
+      [room, day(70 + Number(ip.split(".")[3]) % 50), day(71 + Number(ip.split(".")[3]) % 50), name, key(), ip])).rows[0] as { b: { reference: string } }).b.reference;
+  const a = await guestBooking("Ana Reyes", "203.0.113.21");
+  // Another day's counter never moves today's numbers.
+  await db.query("insert into private.daily_reference_counters values('2020-01-01',50)");
+  const b = await guestBooking("Ben Cruz", "203.0.113.22");
+  const [, today, na] = a.split("-");
+  expect(b).toBe(`R-${today}-${Number(na) + 1}`);
+  const nb = b.split("-")[2];
+  // Ben's number on an earlier day too: the bare number now matches two bookings.
+  await db.query("update reservations set reference=$2 where reference=$1", [a, `R-20200101-${nb}`]);
+  expect(await find("Ben", "Cruz", nb, "198.51.100.150")).toBeNull();
+  expect(await find("Ben", "Cruz", `R-${nb}`, "198.51.100.151")).toBeNull();
+  expect((await find("Ben", "Cruz", b, "198.51.100.152"))?.reference).toBe(b);
+  expect((await find("Ana", "Reyes", `R-20200101-${nb}`, "198.51.100.153"))?.reference).toBe(`R-20200101-${nb}`);
+});
+it("renumbering gives past room bookings 1, 2, 3... per Manila booking day, oldest first", async () => {
+  const sql = readFileSync("supabase/migrations/20261203130000_daily_booking_numbers.sql", "utf8");
+  const renumber = sql.slice(sql.indexOf("update public.reservations set reference='TMP-'"), sql.indexOf("insert into private.daily_reference_counters(day,last)"));
+  const rows = (await db.query("select id from reservations where kind='hotel' order by created_at limit 3")).rows as { id: string }[];
+  // Two on Manila 2026-12-01 (one just after midnight), one on 2026-12-02.
+  const times = ["2026-11-30 18:00:00+00", "2026-11-30 16:30:00+00", "2026-12-02 01:00:00+00"];
+  for (const [i, r] of rows.entries()) await db.query("update reservations set created_at=$2 where id=$1", [r.id, times[i]]);
+  await db.exec(renumber);
+  const refs = (await db.query("select reference from reservations where id=any($1) order by created_at", [rows.map((r) => r.id)])).rows.map((r) => (r as { reference: string }).reference);
+  expect(refs).toEqual(["R-20261201-1", "R-20261201-2", "R-20261202-1"]);
+  reference = (await db.query("select reference from reservations where guest_full_name='Juan  Santos Dela Cruz'")).rows[0].reference as string;
+});
 it("the backfill dates older R-N and CP- room bookings by their Manila booking day", async () => {
   const { b } = (
     await as(

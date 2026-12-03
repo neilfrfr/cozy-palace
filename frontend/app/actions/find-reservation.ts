@@ -25,7 +25,7 @@ export type FindState = {
 
 // One message for every miss, so the form never reveals which of the three fields was wrong.
 const notFound =
-  "We couldn't find a booking with those details. Check the spelling and the booking number in your email.";
+  "We couldn't find a booking with those details. Check the spelling, and type the full booking number from your email, with its date (e.g. R-20261203-4).";
 
 /** Guest lookup for bookings made without an account (PRD FR05): all three fields must match. */
 export async function findReservationAction(

@@ -172,4 +172,8 @@ it("staff can attach an order with the older R-N or the bare booking number", as
   for (const typed of [`R-${n}`, n])
     expect((await order(staff, [["Premium Wine", 1]], typed)).customer_id).toBe(owner);
   await expect(order(staff, [["Premium Wine", 1]], `R-20200101-${n}`)).rejects.toThrow("NOT_FOUND");
+  // Numbers restart daily: once another day has the same number, staff must type the date too.
+  await db.query("update reservations set reference=$2 where id=(select id from reservations where kind='hotel' and id<>$1 order by created_at limit 1)", [r.id, `R-20200101-${n}`]);
+  await expect(order(staff, [["Premium Wine", 1]], n)).rejects.toThrow("AMBIGUOUS_REFERENCE");
+  expect((await order(staff, [["Premium Wine", 1]], r.reference)).customer_id).toBe(owner);
 });

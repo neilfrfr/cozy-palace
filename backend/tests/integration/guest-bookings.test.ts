@@ -308,4 +308,10 @@ it("operational search: a short number finds that booking, a longer query still 
   expect(await refs(n)).toEqual([reference]);
   expect(await refs(`${date.slice(4)}-${n}`)).toEqual([reference]);
   expect((await refs(date)).length).toBeGreaterThan(1);
+  // The full number is that booking only, never R-...-40 when 4 was typed.
+  await db.query("update reservations set reference=$2 where id=(select id from reservations where kind='hotel' and id<>$1 order by created_at limit 1)", [r.id, `${reference}0`]);
+  expect(await refs(reference)).toEqual([reference]);
+  // A short number lists every booking with that number, on any day.
+  await db.query("update reservations set reference=$2 where id=(select id from reservations where kind='hotel' and id<>$1 order by created_at desc limit 1)", [r.id, `R-20200101-${n}`]);
+  expect((await refs(`R-${n}`)).sort()).toEqual([reference, `R-20200101-${n}`].sort());
 });

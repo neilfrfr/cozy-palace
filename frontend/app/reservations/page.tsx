@@ -44,7 +44,7 @@ export default async function Reservations({
         <label>
           <span className="hidden-label">Search my bookings</span>
           <Search size={18} aria-hidden="true" />
-          <input name="q" defaultValue={q} maxLength={32} placeholder="Booking Number, e.g. R-20261203-41" />
+          <input name="q" defaultValue={q} maxLength={32} placeholder="Booking Number, e.g. R-20261203-4" />
         </label>
         <button className="button secondary">Find booking</button>
         {q && (
