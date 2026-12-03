@@ -81,7 +81,9 @@ ${site ? `<div style="padding-bottom:10px;">${link("/rooms", "Rooms")} &nbsp;&mi
     `Cozy Palace · ${rawTagline}`,
     p.heading,
     ...p.lines,
-    ...(p.rows?.length ? [p.rows.map(([k, v]) => `${k}: ${v}`).join("\n")] : []),
+    ...(p.rows?.length
+      ? [p.rows.map(([k, v]) => `${k}: ${v}`).join("\n")]
+      : []),
     ...(p.button ? [`${p.button.label}: ${p.button.url}`] : []),
     "—",
     `${rawAddress}\n${rawPhone} · ${rawEmail}`,
@@ -116,6 +118,8 @@ export async function sendEmail(p: {
   replyTo?: string;
   /** Stable per event, so a retried send reads as the same email. */
   id: string;
+  /** Files sent with the email, such as a receipt PDF. */
+  attachments?: { filename: string; content: Uint8Array }[];
 }): Promise<string | null> {
   const user = process.env.GMAIL_USER,
     // Google shows app passwords in groups of four with spaces.
@@ -135,6 +139,10 @@ export async function sendEmail(p: {
       subject: p.subject,
       ...(await branded({ ...p, heading: p.heading ?? p.subject })),
       messageId: `<${p.id}@cozypalace>`,
+      attachments: p.attachments?.map((f) => ({
+        filename: f.filename,
+        content: Buffer.from(f.content),
+      })),
     });
     return null;
   } catch (error) {

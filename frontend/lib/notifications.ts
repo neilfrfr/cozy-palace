@@ -6,7 +6,14 @@ import { extrasSummary, type BookedExtra } from "@/lib/extras";
 import { formatLabel } from "@/lib/format";
 import { xenditKey } from "@/lib/payments/xendit";
 import { siteOrigin } from "@/lib/accounts/site-url";
-import { getReceipt, receiptIdFromKey, receiptRows, type Receipt } from "@/lib/receipts";
+import {
+  getReceipt,
+  receiptIdFromKey,
+  receiptRows,
+  type Receipt,
+} from "@/lib/receipts";
+import { receiptPdf } from "@/lib/receipt-pdf";
+import { getSiteContent, text } from "@/lib/site-content";
 
 export type NoticeEvent =
   | "received"
@@ -172,7 +179,10 @@ export function emailFor(
   const button = origin
     ? b.customer
       ? receipt
-        ? { label: "View or print receipt", url: `${origin}/receipts/${receipt.id}` }
+        ? {
+            label: "View or print receipt",
+            url: `${origin}/receipts/${receipt.id}`,
+          }
         : { label: "View my reservations", url: origin + "/reservations" }
       : { label: "Find my reservation", url: origin + "/find-reservation" }
     : undefined;
@@ -187,7 +197,11 @@ export function emailFor(
       `Hello ${b.customer?.full_name ?? b.guest_full_name ?? "there"},`,
       `${t.booking}.`,
       t.next,
-      ...(receipt ? ["This email is your receipt. Keep it for your records."] : []),
+      ...(receipt
+        ? [
+            "Your receipt is attached as a PDF, and its details are below. Keep it for your records.",
+          ]
+        : []),
       !bookingEvents.includes(n.event)
         ? `For questions, contact the front desk and quote booking number ${b.reference}.`
         : `To change or cancel it, contact the front desk and quote booking number ${b.reference}.`,
@@ -226,6 +240,23 @@ export async function getMyNotifications() {
       }),
     };
   });
+}
+
+/** The receipt as a PDF file; without it the email still carries the details in its body. */
+async function receiptAttachment(r: Receipt) {
+  try {
+    const c = await getSiteContent();
+    return [
+      await receiptPdf(r, {
+        address: text(c, "contact.address").replace(/\s*\n\s*/g, ", "),
+        phone: text(c, "contact.phone"),
+        email: text(c, "contact.email"),
+      }),
+    ];
+  } catch (error) {
+    console.error("Receipt PDF failed", error);
+    return undefined;
+  }
 }
 
 /**
@@ -267,13 +298,14 @@ export async function deliverNotifications(limit = 20) {
     ]);
     const booking = b as unknown as Booking | null;
     const failure = booking
-      ? await sendEmail(
-          emailFor(n, booking, {
+      ? await sendEmail({
+          ...emailFor(n, booking, {
             order: o as unknown as NoticeOrder | null,
             amount: n.amount,
             receipt,
           }),
-        )
+          attachments: receipt ? await receiptAttachment(receipt) : undefined,
+        })
       : "Booking not found";
     await db.rpc("finish_notification", { p_id: n.id, p_error: failure });
     if (!failure) sent++;
