@@ -183,7 +183,7 @@ it("purchase emails describe the extras, the order, or the amount", async () => 
   expect(text("order_placed", { order: { ...order, rooms: null } })).toContain(
     "We recorded your order",
   );
-  expect(text("paid", { amount: 7400 })).toContain("₱7,400.00 was paid online");
+  expect(text("paid", { amount: 7400 })).toContain("We received ₱7,400.00.");
   expect(text("partially_refunded", { amount: 300 })).toContain(
     "We sent ₱300.00 back",
   );
