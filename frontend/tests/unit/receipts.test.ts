@@ -9,6 +9,8 @@ import {
   type Receipt,
 } from "@/lib/receipts";
 import { emailFor } from "@/lib/notifications";
+import { receiptPdf } from "@/lib/receipt-pdf";
+import { PDFDocument } from "pdf-lib";
 
 const id = "3f9a21c7-0000-4000-8000-000000000001";
 // 23:30 UTC on Dec 2 is Dec 3 in Manila.
@@ -119,7 +121,7 @@ it("the payment email carries the receipt details only when it has them", () => 
       receipt: desk,
     },
   );
-  expect(m.lines.join(" ")).toContain("This email is your receipt");
+  expect(m.lines.join(" ")).toContain("receipt is attached as a PDF");
   expect(m.rows).toContainEqual(["Receipt number", "RC-20261203-3F9A21"]);
   const plain = emailFor(
     { id: "n", event: "paid", email: "a@example.test" },
@@ -128,4 +130,22 @@ it("the payment email carries the receipt details only when it has them", () => 
   );
   expect(plain.rows).toBeUndefined();
   expect(plain.lines.join(" ")).not.toContain("your receipt");
+});
+
+it("builds a one-page PDF receipt, even for names the PDF font cannot draw", async () => {
+  const f = await receiptPdf(
+    {
+      ...desk,
+      reservations: { ...desk.reservations, guest_full_name: "Ana 李 Reyes" },
+    },
+    {
+      address: "1 Rizal St, Manila",
+      phone: "0917 123 4567",
+      email: "hi@example.test",
+    },
+  );
+  expect(f.filename).toBe("Cozy-Palace-receipt-RC-20261203-3F9A21.pdf");
+  const doc = await PDFDocument.load(f.content);
+  expect(doc.getPageCount()).toBe(1);
+  expect(doc.getTitle()).toBe("Cozy Palace receipt RC-20261203-3F9A21");
 });
