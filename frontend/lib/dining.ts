@@ -1,3 +1,4 @@
+import { referenceMatches } from "@/lib/format";
 import { z } from "zod";
 import { guestFields, visitorContact } from "@/lib/operations/schema";
 import { errorMessages } from "@/lib/reservations/errors";
@@ -101,8 +102,8 @@ export function filterTableBookings(rows: TableBooking[], f: TableFilter) {
       (!f.status || r.status === f.status) &&
       (!f.slot || seatingSlot(r.table_bookings.start_at) === f.slot) &&
       (!q ||
+        referenceMatches(r.reference, q) ||
         [
-          r.reference,
           r.guest_full_name,
           r.customer?.full_name,
           r.guest_phone,

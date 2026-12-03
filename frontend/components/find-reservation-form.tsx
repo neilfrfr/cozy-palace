@@ -35,7 +35,7 @@ export function FindReservationForm() {
               name="reference"
               required
               maxLength={32}
-              placeholder="e.g. R-20261203-1042"
+              placeholder="e.g. R-20261203-4"
             />
           </label>
         </div>

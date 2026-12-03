@@ -1,3 +1,4 @@
+import { referenceMatches } from "@/lib/format";
 import "server-only";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/authorize";
@@ -92,10 +93,10 @@ export function parsePaymentFilter(
 }
 const manilaMidnight = (d: string) => d + "T00:00:00+08:00";
 
-/** True when the payment's booking number or guest contains `q`, ignoring case. */
+/** True when the booking number matches `q` (see referenceMatches) or a guest or payment reference contains it. */
 export const matchesSearch = (p: LedgerPayment, q: string) => {
   const needle = q.toLowerCase();
-  return [p.reservations.reference, p.reservations.guest_full_name, p.reservations.customer?.full_name, p.payment_reference, p.provider_payment_id]
+  return referenceMatches(p.reservations.reference, q) || [p.reservations.guest_full_name, p.reservations.customer?.full_name, p.payment_reference, p.provider_payment_id]
     .some((v) => v?.toLowerCase().includes(needle));
 };
 

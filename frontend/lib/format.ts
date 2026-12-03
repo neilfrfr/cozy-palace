@@ -30,13 +30,27 @@ export function normalizeReference(input: string): string {
   return legacy ? (legacy[1] ? legacy[1] + "-" : "") + legacy[2] : ref;
 }
 /**
- * PostgREST filter for a customer's booking-number search, same rule as private.reference_matches:
- * a short number (R-70, 70) means that booking, not every booking whose date contains 70;
- * anything longer (a date, 1125-70, a full number) matches part of the number.
+ * How typed text matches a booking number, same rule as the staff list (private.reference_matches):
+ * a full number (R-20261203-4) is that booking; a short one (R-4, 4) every booking numbered 4 on any day,
+ * since room numbers restart daily; other text (a date such as 20261203, 1203-4) matches part of the number.
  */
+function readReference(input: string) {
+  const text = normalizeReference(input.replace(/[^A-Za-z0-9-]/g, ""));
+  const m = /^(?:[RT]-?)?(?:(\d{8})-)?0*([1-9]\d{0,6})$/i.exec(text);
+  return { text, date: m?.[1], n: m?.[2] };
+}
+/** PostgREST filter for a booking-number search; see readReference. */
 export function referenceSearch(input: string): string {
-  const q = input.replace(/[^A-Za-z0-9-]/g, "");
-  const short = /^[RT]?-?0*([1-9]\d{0,6})$/i.exec(q);
-  if (short) return `reference.eq.R-${short[1]},reference.eq.T-${short[1]},reference.like.R-________-${short[1]}`;
-  return `reference.ilike.*${normalizeReference(q)}*`;
+  const { text, date, n } = readReference(input);
+  if (date) return `reference.eq.R-${date}-${n}`;
+  if (n) return `reference.eq.T-${n},reference.like.R-________-${n}`;
+  return `reference.ilike.*${text}*`;
+}
+/** True when a stored booking number matches typed text; see readReference. */
+export function referenceMatches(stored: string | null | undefined, input: string): boolean {
+  if (!stored) return false;
+  const { text, date, n } = readReference(input);
+  if (date) return stored === `R-${date}-${n}`;
+  if (n) return new RegExp(`^[RT]-([0-9]{8}-)?${n}$`).test(stored);
+  return stored.toUpperCase().includes(text);
 }
