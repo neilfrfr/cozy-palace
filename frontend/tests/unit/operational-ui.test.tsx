@@ -20,10 +20,13 @@ vi.mock("@/lib/operations/service", () => ({
 vi.mock("@/lib/reservations/service", () => ({
   getMyShift: async () => ({
     signedInAt: "2026-10-19T00:15:00Z",
-    actions: [],
+    actions: [
+      { id: "a1", action: "guest_booking_created", record_id: "b1", occurred_at: "2026-10-19T01:00:00Z" },
+      { id: "a2", action: "order_created", record_id: "gone", occurred_at: "2026-10-19T02:00:00Z" },
+    ],
     counts: [["Orders", 2]],
+    links: new Map([["b1", { label: "R-20261019-1", href: "/staff/reservations/b1" }]]),
   }),
-  recordLinks: async () => new Map(),
 }));
 it("staff dashboard prioritizes guest operations without customer booking links", async () => {
   const { default: Page } = await import("@/app/staff/(operations)/page");
@@ -35,6 +38,13 @@ it("staff dashboard prioritizes guest operations without customer booking links"
   expect(html).toContain("Orders");
   expect(html).not.toContain("My reservations");
   expect(html).not.toContain("Plan a stay");
+});
+it("my activity links each record by its booking number, with a dash when there is none", async () => {
+  const { default: Page } = await import("@/app/staff/(operations)/activity/page");
+  const html = renderToStaticMarkup(await Page());
+  expect(html).toContain('href="/staff/reservations/b1">R-20261019-1</a>');
+  expect(html).toContain("—");
+  expect(html).not.toContain("gone");
 });
 it("empty operational queue offers guest booking instead of a personal stay", async () => {
   const { OperationalReservationList } = await import(

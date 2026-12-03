@@ -170,8 +170,8 @@ export async function getActivity(f: ActivityFilter) {
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
-/** The signed-in employee's own log rows for today's shift (FR11). */
-export async function getMyShift() {
+/** The signed-in employee's own log rows for today's shift (FR11), with each record's booking or order link when asked. */
+export async function getMyShift(withLinks = false) {
   const { db, userId } = await requireStaff();
   const { start, end } = manilaDay();
   const { data, error } = await db
@@ -183,13 +183,17 @@ export async function getMyShift() {
     .order("occurred_at", { ascending: true })
     .limit(1000);
   if (error) throw new Error("Your activity could not be loaded.");
-  return shiftOf(data ?? []);
+  const shift = shiftOf(data ?? []);
+  const ids = withLinks ? [...new Set(shift.actions.map((r) => r.record_id))] : [];
+  return { ...shift, links: await recordLinks(db, ids) };
 }
 /** Booking number or order reference, and where to open it, for audit record ids that are reservations or orders. */
-export async function recordLinks(ids: string[]) {
+async function recordLinks(
+  db: Awaited<ReturnType<typeof requireStaff>>["db"],
+  ids: string[],
+) {
   const links = new Map<string, { label: string; href: string }>();
   if (!ids.length) return links;
-  const { db } = await requireStaff();
   const [bookings, orders] = await Promise.all([
     db.from("reservations").select("id,reference,kind").in("id", ids),
     db.from("orders").select("id,reference").in("id", ids),

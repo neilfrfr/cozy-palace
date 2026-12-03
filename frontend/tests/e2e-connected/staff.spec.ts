@@ -88,6 +88,10 @@ test("admin staff CRUD grants verified access and revokes a live staff session",
     await w
       .getByRole("button", { name: "Save booking changes", exact: true })
       .click();
+    // The form returns to its first step only once the save has gone through.
+    await expect(
+      w.getByRole("button", { name: "Review booking", exact: true }),
+    ).toBeVisible();
     await w.reload();
     await expect(w.getByLabel("Guests", { exact: true })).toHaveValue("1");
     if (process.env.TEST_CUSTOMER_EMAIL && process.env.TEST_CUSTOMER_PASSWORD) {
@@ -112,6 +116,10 @@ test("admin staff CRUD grants verified access and revokes a live staff session",
       }
     }
     await w
+      .getByRole("button", { name: "Cancel booking", exact: true })
+      .click();
+    await w
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Cancel booking", exact: true })
       .click();
     await expect(w.locator(".status")).toHaveText("cancelled");

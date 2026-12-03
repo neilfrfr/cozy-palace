@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getMyShift, recordLinks } from "@/lib/reservations/service";
+import { getMyShift } from "@/lib/reservations/service";
 import { ActionTag } from "@/components/activity-tags";
 import { ShiftFigures } from "@/components/shift-figures";
 import { businessDate } from "@/lib/operations/schema";
@@ -10,10 +10,7 @@ const clock = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
 });
 export default async function MyActivity() {
-  const shift = await getMyShift();
-  const links = await recordLinks([
-    ...new Set(shift.actions.map((r) => r.record_id)),
-  ]);
+  const shift = await getMyShift(true);
   return (
     <>
       <p className="eyebrow">STAFF WORKSPACE</p>
@@ -35,7 +32,7 @@ export default async function MyActivity() {
           </thead>
           <tbody>
             {shift.actions.map((r) => {
-              const link = links.get(r.record_id);
+              const link = shift.links.get(r.record_id);
               return (
                 <tr key={r.id}>
                   <td>{clock.format(new Date(r.occurred_at))}</td>
