@@ -54,6 +54,7 @@ export async function createOrderAction(form: FormData) {
     key: form.get("key"),
   });
   if (!p.success) redirect("/staff/orders?error=INVALID_INPUT");
+  if (p.data.reservation && p.data.room) redirect("/staff/orders?error=BOOKING_AND_ROOM");
   const { error } = await db.rpc("create_order", {
     p_items: p.data.items,
     p_reservation_reference: p.data.reservation || null,

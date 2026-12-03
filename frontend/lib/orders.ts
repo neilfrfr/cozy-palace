@@ -249,7 +249,9 @@ export const orderMessages: Record<string, string> = {
   NO_CURRENT_STAY:
     "No guest is checked in to that room. Check the room number, or use a booking number instead.",
   INVALID_INPUT:
-    "Pick at least one available item (1–50 each) and check the details. Use a booking number or a room number, not both.",
+    "Pick at least one available item (1–50 each) and check the details.",
+  BOOKING_AND_ROOM:
+    "Enter a booking number or a room number, not both. For a room charge, the room number is enough.",
   INVALID_TRANSITION:
     "This can't be changed now. Paid orders can't be cancelled, an order is paid only once, and room charges are paid by settling the room bill.",
 };
