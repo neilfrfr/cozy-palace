@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
     resend: vi.fn(),
     updateUser: vi.fn(),
     signOut: vi.fn(),
+    verifyOtp: vi.fn(),
   },
   rpc: vi.fn(),
 }));
@@ -157,6 +158,47 @@ it("after a reset link, signs out and sends guests and staff to their own login"
   db.auth.updateUser.mockResolvedValueOnce({ error: { code: "weak_password" } });
   expect((await passwordAction(initial, f)).success).toBe(false);
   expect(db.auth.signOut).toHaveBeenCalledTimes(2);
+});
+
+it("a reset or invite link signs in only when the new password is sent, then signs out", async () => {
+  const f = new FormData();
+  f.set("password", "A-new-password-123");
+  f.set("confirmPassword", "A-new-password-123");
+  f.set("token_hash", "hash-1");
+  f.set("type", "recovery");
+  db.auth.verifyOtp.mockResolvedValue({ data: { user: { id: "u9" } }, error: null });
+  db.auth.updateUser.mockResolvedValue({ error: null });
+  role.mockResolvedValue("customer");
+  await expect(passwordAction(initial, f)).rejects.toThrow("REDIRECT:/login?notice=password-updated");
+  expect(db.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "recovery" });
+  expect(role).toHaveBeenCalledWith(db, "u9");
+  expect(db.auth.signOut).toHaveBeenCalledTimes(1);
+  expect(db.rpc).not.toHaveBeenCalled();
+  // An invite also switches on staff access.
+  f.set("type", "invite");
+  role.mockResolvedValue("staff");
+  await expect(passwordAction(initial, f)).rejects.toThrow("REDIRECT:/staff/login?notice=password-updated");
+  expect(db.rpc).toHaveBeenCalledWith("accept_staff_invitation");
+});
+
+it("a link is not spent by a typo, and a spent or failed link explains what to do", async () => {
+  const f = new FormData();
+  f.set("password", "A-new-password-123");
+  f.set("confirmPassword", "A-different-password");
+  f.set("token_hash", "hash-1");
+  f.set("type", "recovery");
+  expect((await passwordAction(initial, f)).success).toBe(false);
+  expect(db.auth.verifyOtp).not.toHaveBeenCalled();
+  f.set("confirmPassword", "A-new-password-123");
+  db.auth.verifyOtp.mockResolvedValueOnce({ data: { user: null }, error: { code: "otp_expired" } });
+  expect((await passwordAction(initial, f)).message).toMatch(/expired or was already used/);
+  expect(db.auth.updateUser).not.toHaveBeenCalled();
+  // The link checked out but the password was refused: its session is ended, not left behind.
+  db.auth.verifyOtp.mockResolvedValueOnce({ data: { user: { id: "u9" } }, error: null });
+  db.auth.updateUser.mockResolvedValueOnce({ error: { code: "same_password" } });
+  const r = await passwordAction(initial, f);
+  expect(r.message).toMatch(/different from your old one.*request a new one/);
+  expect(db.auth.signOut).toHaveBeenCalledTimes(1);
 });
 
 it("refuses a breached password on sign-up and password change", async () => {

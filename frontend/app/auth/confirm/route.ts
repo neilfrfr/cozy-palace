@@ -6,12 +6,20 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 export async function GET(request: NextRequest) {
   const p = new URL(request.url).searchParams;
   const type = p.get("type");
+  // Reset and invite links are checked only when the new password is sent, so opening one signs no one in
+  // (and a mail scanner that opens it first can't spend it).
+  const tokenHash = p.get("token_hash");
+  if (tokenHash && (type === "recovery" || type === "invite")) {
+    const to = new URL("/account/password", request.url);
+    to.search = new URLSearchParams({ token_hash: tokenHash, type }).toString();
+    return NextResponse.redirect(to);
+  }
   if (isConfigured()) {
     const db = await createClient();
     let verified = false;
     if (
       p.get("token_hash") &&
-      ["email", "signup", "recovery", "invite"].includes(type || "")
+      ["email", "signup"].includes(type || "")
     ) {
       const { error } = await db.auth.verifyOtp({
         token_hash: p.get("token_hash")!,
