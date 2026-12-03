@@ -32,6 +32,12 @@ export function paidAndBalance(r: Reservation) {
   return { paid, balance: Math.max(0, Math.round((Number(r.total) - paid) * 100) / 100) };
 }
 
+/** Payments that have a receipt: accepted, or accepted and later refunded. */
+export const receiptPayments = (r: Reservation) =>
+  (r.payments ?? []).filter(
+    (p) => (p.status === "paid" || p.status === "refunded") && p.id && p.paid_at,
+  );
+
 /** Mirrors open_payment: submitted (held) or confirmed, with a total, not yet paid. The database re-checks. */
 export function canPayOnline(r: Reservation, now = new Date()) {
   return (

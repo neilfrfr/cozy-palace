@@ -112,6 +112,15 @@ function PaymentTable({
                     </>
                   )}
                 </small>
+                {(p.status === "paid" || p.status === "refunded") && p.paid_at && (
+                  <>
+                    <br />
+                    <Link href={"/receipts/" + p.id} className="text-link">
+                      Receipt
+                      <span className="hidden-label"> for {p.reservations.reference}</span>
+                    </Link>
+                  </>
+                )}
                 {verifiable(p) && (
                   <form action={verifyPaymentAction} className="inline-form">
                     <input type="hidden" name="id" value={p.id} />

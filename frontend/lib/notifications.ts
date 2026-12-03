@@ -6,6 +6,7 @@ import { extrasSummary, type BookedExtra } from "@/lib/extras";
 import { formatLabel } from "@/lib/format";
 import { xenditKey } from "@/lib/payments/xendit";
 import { siteOrigin } from "@/lib/accounts/site-url";
+import { getReceipt, receiptIdFromKey, receiptRows, type Receipt } from "@/lib/receipts";
 
 export type NoticeEvent =
   | "received"
@@ -53,6 +54,8 @@ export type NoticeOrder = {
 export type NoticeDetail = {
   order?: NoticeOrder | null;
   amount?: number | null;
+  /** A payment notice's receipt; the email then carries its details. */
+  receipt?: Receipt | null;
 };
 const bookingFields =
   "reference,kind,guests,guest_full_name,customer:profiles!reservations_customer_id_fkey(full_name),room_bookings(check_in,check_out),table_bookings(start_at),reservation_extras(name,unit_price,pricing,quantity,line_total)";
@@ -134,7 +137,7 @@ export function noticeText(
       "Your payment was refunded",
       "We sent it back to the GCash or Maya account you paid with. It can take a few days to appear.",
     ],
-    paid: ["We received your payment", `${amount} was paid online. Thank you.`],
+    paid: ["We received your payment", `We received ${amount}. Thank you.`],
     partially_refunded: [
       "Part of your payment was refunded",
       `We sent ${amount} back to the GCash or Maya account you paid with. It can take a few days to appear.`,
@@ -165,9 +168,12 @@ export function emailFor(
   const t = noticeText(n.event, b, d);
   const origin = siteOrigin();
   // Account holders see bookings in My reservations; visitors look theirs up by name and number.
+  const receipt = d.receipt;
   const button = origin
     ? b.customer
-      ? { label: "View my reservations", url: origin + "/reservations" }
+      ? receipt
+        ? { label: "View or print receipt", url: `${origin}/receipts/${receipt.id}` }
+        : { label: "View my reservations", url: origin + "/reservations" }
       : { label: "Find my reservation", url: origin + "/find-reservation" }
     : undefined;
   return {
@@ -181,10 +187,12 @@ export function emailFor(
       `Hello ${b.customer?.full_name ?? b.guest_full_name ?? "there"},`,
       `${t.booking}.`,
       t.next,
+      ...(receipt ? ["This email is your receipt. Keep it for your records."] : []),
       !bookingEvents.includes(n.event)
         ? `For questions, contact the front desk and quote booking number ${b.reference}.`
         : `To change or cancel it, contact the front desk and quote booking number ${b.reference}.`,
     ],
+    rows: receipt ? receiptRows(receipt) : undefined,
     id: "notice-" + n.id,
   };
 }
@@ -239,11 +247,13 @@ export async function deliverNotifications(limit = 20) {
     id: string;
     event: NoticeEvent;
     email: string;
+    event_key: string;
     reservation_id: string;
     order_id: string | null;
     amount: number | null;
   }[]) {
-    const [{ data: b }, { data: o }] = await Promise.all([
+    const receiptId = n.event === "paid" ? receiptIdFromKey(n.event_key) : null;
+    const [{ data: b }, { data: o }, receipt] = await Promise.all([
       db
         .from("reservations")
         .select(bookingFields)
@@ -252,6 +262,8 @@ export async function deliverNotifications(limit = 20) {
       n.order_id
         ? db.from("orders").select(orderFields).eq("id", n.order_id).single()
         : Promise.resolve({ data: null }),
+      // Without its details the notice still goes out, as a plain payment email.
+      receiptId ? getReceipt(db, receiptId).catch(() => null) : null,
     ]);
     const booking = b as unknown as Booking | null;
     const failure = booking
@@ -259,6 +271,7 @@ export async function deliverNotifications(limit = 20) {
           emailFor(n, booking, {
             order: o as unknown as NoticeOrder | null,
             amount: n.amount,
+            receipt,
           }),
         )
       : "Booking not found";

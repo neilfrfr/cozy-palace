@@ -129,7 +129,7 @@ export async function getReservation(id: string): Promise<Reservation | null> {
   const { data, error } = await db
     .from("reservations")
     .select(
-      "*,room_bookings(*),reservation_extras(*),payments(status,amount_paid,refunded_at)",
+      "*,room_bookings(*),reservation_extras(*),payments(id,status,amount_paid,paid_at,refunded_at)",
     )
     .eq("id", id)
     .eq("customer_id", userId)
