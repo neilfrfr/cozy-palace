@@ -20,8 +20,11 @@ export default async function StaffLogin({
           ? "You were signed out after 5 minutes of inactivity. Sign in again to continue."
           : p.notice === "expired"
             ? "Your session ended, so you were signed out. Sign in again to continue."
-            : undefined
+            : p.notice === "password-updated"
+              ? "Your password has been updated. Sign in with your new password."
+              : undefined
       }
+      noticeOk={p.notice === "password-updated"}
       next={p.next ? safeRedirect(p.next) : ""}
       portal="staff"
     />

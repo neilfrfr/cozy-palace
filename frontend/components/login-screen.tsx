@@ -10,12 +10,15 @@ export function LoginScreen({
   eyebrow,
   intro,
   notice,
+  noticeOk = false,
   next,
   portal,
 }: {
   eyebrow: string;
   intro: string;
   notice?: string;
+  /** Good news (password changed) rather than a problem. */
+  noticeOk?: boolean;
   next: string;
   portal: "guest" | "staff";
 }) {
@@ -38,7 +41,7 @@ export function LoginScreen({
           <p className="intro">{intro}</p>
           {!isConfigured() && <SetupNotice />}
           {notice && (
-            <div className="notice error" role="alert">
+            <div className={noticeOk ? "notice" : "notice error"} role={noticeOk ? "status" : "alert"}>
               {notice}
             </div>
           )}

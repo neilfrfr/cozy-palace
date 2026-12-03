@@ -132,7 +132,7 @@ values ('ACTUAL_AUTH_USER_UUID', 'admin');
 
 Do not add a self-service role assignment endpoint. Customers cannot promote themselves.
 
-7. Allow the local app URL and `/auth/confirm` callback in Auth settings. Configure the confirmation template to supply `token_hash` and `type=email` if using the included confirmation route. Public signup, email confirmation/resend, password recovery, profile editing, and admin-managed staff onboarding are available.
+7. Allow the local app URL and `/auth/confirm` callback in Auth settings. Configure the confirmation template to supply `token_hash` and `type=email` if using the included confirmation route. The **Reset password** template's button must link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`, not `{{ .ConfirmationURL }}`: the default link only works in the browser that asked for the reset, so opening it on a phone or in the Gmail app shows "invalid or expired". Public signup, email confirmation/resend, password recovery, profile editing, and admin-managed staff onboarding are available.
 
 For a supported Docker local setup, `npx supabase start` and `npx supabase db reset` apply the migrations/seed to that local stack. Review CLI help first. A native Supabase runtime may also be available for your platform; do not assume it is installed.
 

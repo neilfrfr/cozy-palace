@@ -5,11 +5,14 @@ const db = vi.hoisted(() => ({
     resetPasswordForEmail: vi.fn(),
     resend: vi.fn(),
     updateUser: vi.fn(),
+    signOut: vi.fn(),
   },
   rpc: vi.fn(),
 }));
+const role = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/authorize", () => ({
-  requireIdentity: async () => ({ db }),
+  requireIdentity: async () => ({ db, userId: "u1" }),
+  readRole: role,
 }));
 vi.mock("server-only", () => ({}));
 const pwned = vi.hoisted(() => vi.fn());
@@ -137,6 +140,23 @@ it("password change sends the current password and explains when it is missing",
     password: "A-new-password-123",
     current_password: "Old-password-1",
   });
+});
+
+it("after a reset link, signs out and sends guests and staff to their own login", async () => {
+  const f = new FormData();
+  f.set("password", "A-new-password-123");
+  f.set("confirmPassword", "A-new-password-123");
+  f.set("reset", "1");
+  db.auth.updateUser.mockResolvedValue({ error: null });
+  role.mockResolvedValueOnce("customer");
+  await expect(passwordAction(initial, f)).rejects.toThrow("REDIRECT:/login?notice=password-updated");
+  expect(db.auth.signOut).toHaveBeenCalledTimes(1);
+  role.mockResolvedValueOnce("staff");
+  await expect(passwordAction(initial, f)).rejects.toThrow("REDIRECT:/staff/login?notice=password-updated");
+  // A failed update keeps the guest on the form.
+  db.auth.updateUser.mockResolvedValueOnce({ error: { code: "weak_password" } });
+  expect((await passwordAction(initial, f)).success).toBe(false);
+  expect(db.auth.signOut).toHaveBeenCalledTimes(2);
 });
 
 it("refuses a breached password on sign-up and password change", async () => {

@@ -16,8 +16,11 @@ export default async function Login({
           ? "This link is invalid or expired. Request a fresh confirmation or recovery link."
           : p.notice === "expired"
             ? "Your session ended, so you were signed out. Sign in again to continue."
-            : undefined
+            : p.notice === "password-updated"
+              ? "Your password has been updated. Sign in with your new password."
+              : undefined
       }
+      noticeOk={p.notice === "password-updated"}
       next={p.next ? safeRedirect(p.next) : ""}
       portal="guest"
     />
