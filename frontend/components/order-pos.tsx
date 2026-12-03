@@ -12,6 +12,8 @@ export function OrderPos({
   sections: { name: string; items: Item[] }[];
 }) {
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [reservation, setReservation] = useState("");
+  const [room, setRoom] = useState("");
   const set = (id: string, n: number) =>
     setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(50, n || 0)) }));
   const chosen = sections
@@ -90,13 +92,28 @@ export function OrderPos({
           <span>Total</span>
           <strong>{peso(total)}</strong>
         </p>
+        {/* create_order takes a booking number or a room, never both: filling one disables (and so omits) the other. */}
         <label>
-          Booking Number (optional)
-          <input name="reservation" maxLength={20} placeholder="e.g. 1042" />
+          Booking Number (only input one)
+          <input
+            name="reservation"
+            maxLength={20}
+            placeholder="e.g. R-20261203-4"
+            value={reservation}
+            disabled={!!room.trim()}
+            onChange={(e) => setReservation(e.target.value)}
+          />
         </label>
         <label>
-          Charge to room (optional)
-          <input name="room" maxLength={10} placeholder="e.g. 101" />
+          Charge to room (only input one)
+          <input
+            name="room"
+            maxLength={10}
+            placeholder="e.g. 101"
+            value={room}
+            disabled={!!reservation.trim()}
+            onChange={(e) => setRoom(e.target.value)}
+          />
         </label>
         <label>
           Note (optional)
